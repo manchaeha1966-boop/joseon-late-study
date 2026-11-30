@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>조선 후기 스토리보드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+/* Layout: a video storyboard sheet in one phone column. Each scene = 16:9 frame + shot notes, in time order along a left rail. */
+:root {
+  --bg: #EDF0F6; --surface: #FFFFFF; --ink: #18203D; --muted: #5A6383; --line: #D5DBE8;
+  --accent: #2A3E99; --accent-ink: #FFFFFF; --chip: #E2E7F5;
+  --frame: #1E2A66; --frame-2: #121A47; --frame-ink: #F2F4FB; --frame-muted: #AEB8E2;
+  --hl: #FFE06B; --hl-ink: #18203D; --red: #C2413A;
+  --font-body: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-display: "Gowun Batang", "Nanum Myeongjo", "AppleMyungjo", serif;
+  color-scheme: light;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1222; --surface: #181E36; --ink: #E7EAF4; --muted: #9AA3C1; --line: #2A3253;
+    --accent: #93A6FF; --accent-ink: #0E1222; --chip: #232B4A;
+    --frame: #27337A; --frame-2: #161D4C; --frame-ink: #F2F4FB; --frame-muted: #B9C2E6;
+    --hl: #F0CB45; --hl-ink: #18203D; --red: #FF8F86;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1222; --surface: #181E36; --ink: #E7EAF4; --muted: #9AA3C1; --line: #2A3253;
+  --accent: #93A6FF; --accent-ink: #0E1222; --chip: #232B4A;
+  --frame: #27337A; --frame-2: #161D4C; --frame-ink: #F2F4FB; --frame-muted: #B9C2E6;
+  --hl: #F0CB45; --hl-ink: #18203D; --red: #FF8F86;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 17px; line-height: 1.6;
+  -webkit-tap-highlight-color: transparent; overflow-x: hidden;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.app {
+  max-width: 560px; margin: 0 auto; padding-block: 0 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 14px 10px; }
+.pages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; background: var(--chip); border-radius: 14px; }
+.page-tab {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 48px; border-radius: 10px; font-size: 13px; font-weight: 700; line-height: 1.2;
+  color: var(--muted); text-decoration: none; white-space: nowrap;
+}
+.page-tab .n { font-size: 12px; }
+.page-tab.on { background: var(--surface); color: var(--accent); box-shadow: 0 2px 8px -4px rgba(20, 30, 80, .35); }
+.page-tab:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+h1 { font-family: var(--font-display); font-size: 27px; line-height: 1.3; margin: 16px 0 4px; }
+.lead { margin: 0 0 12px; color: var(--muted); font-size: 15px; }
+.sheet-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+.sheet-meta span { background: var(--chip); border-radius: 99px; padding: 3px 12px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Acts */
+.act { margin: 26px 0 12px; display: flex; align-items: baseline; gap: 10px; }
+.act h2 { margin: 0; font-family: var(--font-display); font-size: 21px; }
+.act small { color: var(--muted); font-weight: 700; font-size: 13px; }
+
+/* Scenes on a rail */
+.scenes { position: relative; display: grid; gap: 16px; padding-left: 22px; }
+.scenes::before { content: ""; position: absolute; left: 7px; top: 6px; bottom: 6px; width: 2px; background: var(--line); border-radius: 2px; }
+.scene { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; min-width: 0; }
+.scene::before {
+  content: ""; position: absolute; left: -21px; top: 18px; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 0 3px var(--bg);
+}
+.scene-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; }
+.sno { font-size: 13px; font-weight: 800; letter-spacing: .05em; color: var(--accent); }
+.when { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.dur { font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* 16:9 frame */
+.frame {
+  position: relative; aspect-ratio: 16 / 9; max-width: 100%;
+  background: linear-gradient(140deg, var(--frame), var(--frame-2)); color: var(--frame-ink);
+  overflow: hidden;
+}
+.frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.frame.photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,12,40,0) 45%, rgba(8,12,40,.75)); }
+.frame .sub {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
+  padding: 8px 12px; text-align: center; font-size: 15px; font-weight: 700; line-height: 1.35;
+  text-shadow: 0 1px 3px rgba(0,0,0,.6); word-break: keep-all;
+}
+.frame .sub b { background: var(--hl); color: var(--hl-ink); padding: 0 4px; border-radius: 3px; text-shadow: none; }
+.frame .shot {
+  position: absolute; top: 8px; left: 8px; z-index: 1;
+  font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  background: rgba(8,12,40,.6); color: var(--frame-ink); padding: 2px 8px; border-radius: 6px;
+}
+/* Typographic frames */
+.type { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 12px 40px; text-align: center; }
+.big { font-family: var(--font-display); font-size: clamp(40px, 13vw, 62px); line-height: 1; letter-spacing: .02em; }
+.mid { font-family: var(--font-display); font-size: clamp(22px, 7vw, 32px); line-height: 1.15; }
+.small { font-size: 14px; color: var(--frame-muted); font-weight: 700; }
+.split { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; width: 100%; }
+.split .side { display: grid; gap: 4px; justify-items: center; }
+.vs { font-size: 14px; font-weight: 800; color: var(--frame-muted); }
+.arrow { font-size: 26px; color: var(--hl); font-weight: 800; }
+.stack { display: grid; gap: 6px; justify-items: center; }
+.pill { border: 1.5px solid var(--frame-muted); border-radius: 99px; padding: 2px 12px; font-size: 15px; font-weight: 700; }
+.pill.hot { background: var(--hl); color: var(--hl-ink); border-color: var(--hl); }
+.row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+
+/* Shot notes */
+.notes { padding: 12px; display: grid; gap: 8px; }
+.notes h3 { margin: 0; font-size: 18px; line-height: 1.4; word-break: keep-all; }
+.note { display: grid; grid-template-columns: 52px 1fr; gap: 8px; font-size: 15px; line-height: 1.55; word-break: keep-all; }
+.note dt { font-size: 12px; font-weight: 800; color: var(--muted); letter-spacing: .04em; padding-top: 2px; }
+.note dd { margin: 0; min-width: 0; }
+.note dd.narr { font-size: 16px; }
+.src { justify-self: start; font-size: 13px; font-weight: 700; color: var(--accent); border: 1.5px solid var(--line); border-radius: 8px; padding: 1px 10px; }
+
+.end { margin-top: 26px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 8px; }
+.end h2 { margin: 0; font-family: var(--font-display); font-size: 20px; }
+.credits { margin-top: 18px; font-size: 12px; color: var(--muted); }
+.credits summary { cursor: pointer; font-weight: 700; }
+.credits ul { padding-left: 1.1em; margin: 8px 0 0; display: grid; gap: 4px; }
+.credits a { color: var(--accent); }
+
+/* Page tabs (6 pages, 3x2) */
+.pages { grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.page-tab { flex-direction: row; gap: 3px; min-height: 38px; font-size: 13px; line-height: 1.2; padding: 0 4px; white-space: nowrap; }
+.page-tab .n { font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <nav class="pages" aria-label="페이지">
+      <a class="page-tab" href="index.html"><span class="n">①</span>암기카드</a>
+      <a class="page-tab" href="index2.html"><span class="n">②</span>개념원리</a>
+      <a class="page-tab" href="index3.html"><span class="n">③</span>메모리게임</a>
+      <a class="page-tab on" href="index4.html" aria-current="page"><span class="n">④</span>스토리보드</a>
+      <a class="page-tab" href="index5.html"><span class="n">⑤</span>경복궁3D</a>
+      <a class="page-tab" href="index6.html"><span class="n">⑥</span>기차3D</a>
+    </nav>
+  </header>
+
+  <h1>조선 후기 스토리보드</h1>
+  <p class="lead">노트 4쪽 내용을 시간 순서대로 장면으로 나눈 영상 스토리보드예요. 장면마다 화면, 화면 지시, 나레이션, 자막, 길이, 근거 쪽이 있어요.</p>
+  <div class="sheet-meta" id="meta"></div>
+
+  <div id="board"></div>
+
+  <section class="end">
+    <h2>한 줄로 보는 흐름</h2>
+    <p style="margin:0">붕당(서로 견제) → 예송 → 환국(한 붕당 독차지) → 탕평(왕이 조정) → 정조 사후 세도 정치 → 삼정의 문란 → 농민 봉기</p>
+  </section>
+
+  <details class="credits">
+    <summary>사진 출처 (위키미디어 공용)</summary>
+    <ul id="credits"></ul>
+  </details>
+</div>
+
+<script>
+/* Photos (Wikimedia Commons, public domain / CC0 / CC BY) */
+const PHOTOS = {
+  rice:   { file: "Danwon Byeotajak.jpg", title: "김홍도 〈벼타작〉", credit: "Public domain" },
+  coin:   { file: "Sangpyeong Tongbo (常平通寶) – Treasury Department (戸) The Heberden Coin Room.jpg", title: "상평통보", credit: "Public domain" },
+  tang:   { file: "Tangpyeongbi.jpg", title: "탕평비", credit: "Motoko C. K., CC0" },
+  kyu:    { file: "Changdoekgung Juhamnu 1906.jpg", title: "창덕궁 주합루(규장각) 1906년", credit: "Public domain" },
+  hwa:    { file: "Janganmun of Hwaseong Fortress in early 1910s.jpg", title: "수원 화성 장안문 (1910년대)", credit: "Public domain" },
+  well:   { file: "Danwon-Umulga.jpg", title: "김홍도 〈우물가〉", credit: "Public domain" },
+  map:    { file: "Daedongyeojido-small.png", title: "김정호 〈대동여지도〉", credit: "Public domain" },
+  jinju:  { file: "Jinju castle and Nam river.jpg", title: "진주성과 남강", credit: "Kang Byeong Kee, CC BY 3.0" }
+};
+const photoUrl = (file, w) => "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(file.replace(/ /g, "_")) + "?width=" + w;
+const pageUrl = (file) => "https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(file.replace(/ /g, "_"));
+
+/* Scenes: every fact comes from the note (page in src). frame = photo key or typographic HTML. */
+const ACTS = [
+  { title: "1막 · 붕당에서 환국까지", pg: "p.1 · p.3", scenes: [
+    { when: "선조 때", dur: 6, title: "사림이 둘로 갈라지다",
+      frame: { type: '<div class="split"><div class="side"><span class="big">東</span><span class="small">동인</span></div><span class="vs">VS</span><div class="side"><span class="big">西</span><span class="small">서인</span></div></div>' },
+      shot: "화면 분할", sub: "이조 전랑 자리 다툼",
+      cam: "화면을 좌우로 나눈다. 왼쪽 동인, 오른쪽 서인. 동인 쪽이 다시 남인 · 북인으로 갈라진다.",
+      narr: "선조 때, 이조 전랑 자리를 두고 사림이 동인과 서인으로 나뉩니다. 동인은 다시 남인과 북인으로 갈라집니다.", src: "p.1" },
+    { when: "1608 · 광해군", dur: 6, title: "경기도에서 대동법이 시작되다",
+      frame: { type: '<div class="stack"><span class="small">특산물 대신</span><span class="big">쌀 12두</span><span class="small">토지 1결당 · 선혜청</span></div>' },
+      shot: "클로즈업", sub: "<b>대동법</b> — 공납(특산물)을 바꾸다",
+      cam: "특산물 꾸러미가 쌀자루로 바뀌는 전환. 자막에 '12두'를 크게.",
+      narr: "광해군 때 경기도에서 대동법이 시작됩니다. 특산물 대신 토지 1결당 쌀 12두를 걷고, 선혜청이 맡습니다. 이때부터 공인이 등장합니다.", src: "p.3" },
+    { when: "1623", dur: 6, title: "중립 외교, 그리고 인조반정",
+      frame: { type: '<div class="stack"><div class="row"><span class="pill">명</span><span class="pill hot">광해군 · 중립 외교</span><span class="pill">후금</span></div><span class="big">1623</span><span class="small">인조반정 → 서인 집권</span></div>' },
+      shot: "와이드 → 줌 인", sub: "<b>인조반정</b>으로 서인 집권",
+      cam: "명과 후금 사이에 선 광해군(와이드). 연도 '1623'으로 줌 인.",
+      narr: "북인 정권의 광해군은 명과 후금 사이에서 중립 외교를 펼칩니다. 그러나 1623년 인조반정으로 서인이 집권합니다.", src: "p.1" },
+    { when: "1635 · 인조", dur: 5, title: "영정법, 세금을 고정하다",
+      frame: { photo: "rice" }, shot: "패닝", sub: "풍년 · 흉년 상관없이 1결당 <b>4~6두</b>",
+      cam: "타작하는 농민 그림을 천천히 가로질러 패닝.",
+      narr: "인조 때 영정법이 시행됩니다. 풍년이든 흉년이든 토지 1결당 쌀 4~6두로 전세를 고정합니다.", src: "p.3" },
+    { when: "1659 · 1674 · 현종", dur: 7, title: "상복을 몇 년 입을까 — 예송",
+      frame: { type: '<div class="split"><div class="side"><span class="mid">기해예송</span><span class="small">1659 · 효종 사망</span><span class="pill hot">서인 승</span></div><span class="vs">→</span><div class="side"><span class="mid">갑인예송</span><span class="small">1674 · 효종비 사망</span><span class="pill hot">남인 승</span></div></div>' },
+      shot: "화면 분할", sub: "왕실 상복을 몇 년 입나",
+      cam: "왼쪽 기해예송이 먼저, 이어 오른쪽 갑인예송. 승자 표시가 차례로 켜진다.",
+      narr: "현종 때 왕실 상복을 몇 년 입을지 두 번 다툽니다. 효종이 죽었을 때 기해예송은 서인이, 효종비가 죽었을 때 갑인예송은 남인이 이깁니다.", src: "p.1" },
+    { when: "1680 · 1689 · 1694 · 숙종", dur: 7, title: "환국, 정권이 뒤집히다",
+      frame: { type: '<div class="stack"><div class="row"><span class="pill">1680 남인→서인</span></div><div class="row"><span class="pill">1689 서인→남인</span></div><div class="row"><span class="pill">1694 남인→서인</span></div><span class="small">한 붕당이 독차지 (일당 전제화)</span></div>' },
+      shot: "빠른 컷 ×3", sub: "경신 · 기사 · 갑술 <b>환국</b>",
+      cam: "세 번의 환국을 빠른 컷으로 연달아. 컷마다 정권 색이 바뀐다.",
+      narr: "숙종 때 정권을 잡은 붕당이 한꺼번에 바뀌는 환국이 세 번 일어납니다. 경신환국 뒤 서인은 노론과 소론으로 갈리고, 기사환국 때 송시열이 죽습니다.", src: "p.1" },
+    { when: "숙종 때", dur: 5, title: "동전이 돌고, 상인이 자라다",
+      frame: { photo: "coin" }, shot: "익스트림 클로즈업", sub: "<b>상평통보</b> 전국 유통 → 전황",
+      cam: "동전 표면을 크게 잡았다가 천천히 빠진다.",
+      narr: "숙종 때 상평통보가 전국에 유통되고, 동전이 모자라는 전황이 생깁니다. 송상 · 경강상인 · 만상 · 내상 같은 사상이 성장합니다.", src: "p.3" }
+  ]},
+  { title: "2막 · 탕평의 시대", pg: "p.1 · p.4", scenes: [
+    { when: "1742 · 영조", dur: 6, title: "탕평비를 세우다",
+      frame: { photo: "tang" }, shot: "로우 앵글", sub: "성균관 앞 <b>탕평비</b>",
+      cam: "비석을 아래에서 올려다보는 각도.",
+      narr: "영조는 성균관 앞에 탕평비를 세우고, 붕당의 근거지인 서원을 크게 정리합니다. 이조 전랑의 통청권도 없애 붕당의 힘을 약하게 만듭니다.", src: "p.1" },
+    { when: "1750 · 영조", dur: 5, title: "군포를 반으로 — 균역법",
+      frame: { type: '<div class="stack"><div class="split" style="max-width:300px"><span class="big">2필</span><span class="arrow">→</span><span class="big">1필</span></div><span class="small">모자란 만큼 결작(1결당 2두) · 선무군관포 · 어장세 · 염세 · 선박세</span></div>' },
+      shot: "모션 그래픽", sub: "<b>균역법</b> — 군포 1년 2필 → 1필",
+      cam: "숫자 2가 1로 바뀌는 모션 그래픽.",
+      narr: "영조는 균역법으로 군포를 1년 2필에서 1필로 줄이고, 모자란 만큼 결작과 선무군관포, 어장세 · 염세 · 선박세로 채웁니다.", src: "p.3" },
+    { when: "1776 · 정조", dur: 6, title: "규장각을 세우다",
+      frame: { photo: "kyu" }, shot: "설정 숏", sub: "<b>규장각</b> — 왕실 도서관 + 정책 연구",
+      cam: "건물 전체를 보여 주는 설정 숏.",
+      narr: "정조는 규장각을 세워 왕실 도서관이자 정책 연구 기관으로 씁니다. 초계문신제로 젊은 관리를 다시 가르치고, 서얼 박제가 · 유득공 · 이덕무를 검서관으로 등용합니다.", src: "p.1" },
+    { when: "1791 · 1796 · 정조", dur: 7, title: "신해통공, 그리고 수원 화성",
+      frame: { photo: "hwa" }, shot: "트래킹", sub: "신해통공 1791 · <b>화성</b> 완공 1796",
+      cam: "성문을 향해 천천히 다가가는 트래킹 숏.",
+      narr: "정조는 신해통공으로 육의전을 빼고 시전 상인의 금난전권을 없애 사상의 활동을 자유롭게 합니다. 친위 부대 장용영을 두고, 1796년 수원 화성을 완공합니다.", src: "p.1" },
+    { when: "조선 후기", dur: 7, title: "학자들의 두 갈래 — 실학",
+      frame: { photo: "well" }, shot: "디졸브", sub: "박제가: 소비는 <b>우물</b>과 같다",
+      cam: "우물가 그림 위로 학자 이름이 디졸브로 차례차례 떠오른다.",
+      narr: "학자들은 나라를 바꿀 길을 찾습니다. 중농학파 유형원 · 이익 · 정약용은 토지 제도를, 중상학파 유수원 · 홍대용 · 박지원 · 박제가는 상공업을 키우자고 합니다. 박제가는 소비를 우물에 비유합니다.", src: "p.4" }
+  ]},
+  { title: "3막 · 세도 정치와 농민 봉기", pg: "p.2 · p.4", scenes: [
+    { when: "정조 사후 · 약 60년", dur: 6, title: "외척 가문이 권력을 쥐다 — 세도 정치",
+      frame: { type: '<div class="stack"><span class="mid">순조 · 헌종 · 철종</span><div class="row"><span class="pill hot">안동 김씨</span><span class="pill hot">풍양 조씨</span></div><span class="small">비변사에 권력 집중 · 매관매직</span></div>' },
+      shot: "어두운 조명", sub: "<b>세도 정치</b> 약 60년",
+      cam: "화면 톤을 어둡게 낮춘다. 두 가문 이름만 밝게.",
+      narr: "정조가 죽은 뒤 순조 · 헌종 · 철종 약 60년 동안 왕의 외척 가문인 안동 김씨와 풍양 조씨가 권력을 독점합니다. 비변사에 권력이 모이고, 과거 시험이 문란해지며, 벼슬을 돈으로 사고팝니다.", src: "p.2" },
+    { when: "세도 정치 시기", dur: 7, title: "무너진 세 가지 세금 — 삼정의 문란",
+      frame: { type: '<div class="stack"><div class="row"><span class="pill">전정</span><span class="pill hot">군정</span><span class="pill">환곡</span></div><div class="row"><span class="pill">백골징포</span><span class="pill">황구첨정</span><span class="pill">인징</span><span class="pill">족징</span></div></div>' },
+      shot: "인서트 컷", sub: "<b>삼정의 문란</b>",
+      cam: "군정 용어 네 개를 하나씩 끼워 넣는 인서트 컷.",
+      narr: "토지세는 정해진 것보다 훨씬 많이 걷고, 군포는 죽은 사람과 어린아이에게까지 걷어 이웃과 친척에게 떠넘깁니다. 환곡은 억지로 빌려주고 높은 이자를 받는 고리대가 됩니다.", src: "p.2" },
+    { when: "1811 · 순조", dur: 6, title: "평안도에서 일어나다 — 홍경래의 난",
+      frame: { type: '<div class="stack"><span class="big">1811</span><span class="mid">평안도</span><span class="small">가산에서 시작 → 정주성 점령</span></div>' },
+      shot: "줌 아웃", sub: "<b>홍경래의 난</b> — 평안도 차별 + 세도 정치",
+      cam: "가산에서 정주성으로 번지는 화살표, 이어 줌 아웃.",
+      narr: "1811년 순조 때, 평안도 사람에 대한 차별과 세도 정치에 맞서 홍경래의 난이 일어납니다. 가산에서 시작해 정주성을 점령하지만 관군에 진압됩니다.", src: "p.2" },
+    { when: "1861", dur: 5, title: "우리 땅을 그리다 — 국학",
+      frame: { photo: "map" }, shot: "틸트 다운", sub: "김정호 <b>대동여지도</b>",
+      cam: "지도를 위에서 아래로 훑는 틸트 다운.",
+      narr: "우리 것을 연구하는 국학도 이어집니다. 유득공은 발해고에서 신라와 발해를 남북국이라 부르고, 김정호는 1861년 대동여지도를 만듭니다.", src: "p.4" },
+    { when: "1862 · 철종", dur: 7, title: "진주에서 전국으로 — 임술 농민 봉기",
+      frame: { photo: "jinju" }, shot: "와이드", sub: "<b>임술 농민 봉기</b> → 삼정이정청",
+      cam: "진주성을 넓게 잡은 뒤, 자막으로 '전국으로'.",
+      narr: "1862년 철종 때, 경상 우병사 백낙신의 수탈과 삼정의 문란에 맞서 진주에서 농민이 일어나고, 봉기는 전국으로 번집니다. 정부는 안핵사 박규수를 보내고 삼정이정청을 설치합니다.", src: "p.2" }
+  ]}
+];
+
+const $ = (id) => document.getElementById(id);
+const board = $("board");
+let n = 0, total = 0;
+ACTS.forEach((act) => {
+  const head = document.createElement("div");
+  head.className = "act";
+  head.innerHTML = `<h2>${act.title}</h2><small>노트 ${act.pg}</small>`;
+  board.appendChild(head);
+  const list = document.createElement("div");
+  list.className = "scenes";
+  act.scenes.forEach((s) => {
+    n++; total += s.dur;
+    const art = document.createElement("article");
+    art.className = "scene";
+    let frame;
+    if (s.frame.photo) {
+      const p = PHOTOS[s.frame.photo];
+      frame = `<div class="frame photo"><img src="${photoUrl(p.file, 960)}" alt="${p.title}" loading="lazy"><span class="shot">${s.shot}</span><div class="sub">${s.sub}</div></div>`;
+    } else {
+      frame = `<div class="frame type">${s.frame.type}<span class="shot">${s.shot}</span><div class="sub">${s.sub}</div></div>`;
+    }
+    art.innerHTML = `
+      <div class="scene-head"><span class="sno">S#${String(n).padStart(2, "0")}</span><span class="when">${s.when}</span><span class="dur">${s.dur}초</span></div>
+      ${frame}
+      <div class="notes">
+        <h3>${s.title}</h3>
+        <dl class="note"><dt>화면</dt><dd>${s.cam}</dd></dl>
+        <dl class="note"><dt>나레이션</dt><dd class="narr">${s.narr}</dd></dl>
+        <span class="src">근거 · 노트 ${s.src}</span>
+      </div>`;
+    list.appendChild(art);
+  });
+  board.appendChild(list);
+});
+const m = Math.floor(total / 60), sec = total % 60;
+$("meta").innerHTML = `<span>${n}장면</span><span>3막</span><span>약 ${m}분 ${sec}초</span><span>16:9</span>`;
+
+Object.values(PHOTOS).forEach((p) => {
+  const li = document.createElement("li");
+  const a = document.createElement("a");
+  a.href = pageUrl(p.file); a.target = "_blank"; a.rel = "noopener"; a.textContent = p.title;
+  li.append(a, document.createTextNode(" — " + p.credit));
+  $("credits").appendChild(li);
+});
+</script>
+</body>
+</html>

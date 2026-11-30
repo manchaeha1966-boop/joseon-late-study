@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>조선 후기 개념원리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+/* Layout: one phone-width reading column. Sticky page tabs, then four note units of tap-to-open concept cards. */
+:root {
+  --bg: #EDF0F6; --surface: #FFFFFF; --ink: #18203D; --muted: #5A6383; --line: #D5DBE8;
+  --accent: #2A3E99; --accent-ink: #FFFFFF; --chip: #E2E7F5;
+  --hl: #FFE06B; --hl-ink: #18203D;
+  --memo: #FFF0A6; --memo-ink: #3B3207; --star: #D9861C;
+  --font-body: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-display: "Gowun Batang", "Nanum Myeongjo", "AppleMyungjo", serif;
+  --font-hand: "Nanum Pen Script", "Gaegu", cursive;
+  color-scheme: light;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1222; --surface: #181E36; --ink: #E7EAF4; --muted: #9AA3C1; --line: #2A3253;
+    --accent: #93A6FF; --accent-ink: #0E1222; --chip: #232B4A;
+    --hl: #F0CB45; --hl-ink: #18203D;
+    --memo: #3A3418; --memo-ink: #F6E8A6; --star: #F2B455;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1222; --surface: #181E36; --ink: #E7EAF4; --muted: #9AA3C1; --line: #2A3253;
+  --accent: #93A6FF; --accent-ink: #0E1222; --chip: #232B4A;
+  --hl: #F0CB45; --hl-ink: #18203D;
+  --memo: #3A3418; --memo-ink: #F6E8A6; --star: #F2B455;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 17px; line-height: 1.65;
+  -webkit-tap-highlight-color: transparent; overflow-x: hidden;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.app {
+  max-width: 560px; margin: 0 auto; padding-block: 0 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 14px 10px; }
+.pages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px; background: var(--chip); border-radius: 14px; }
+.page-tab { display: flex; align-items: center; justify-content: center; min-height: 42px; border-radius: 10px; font-size: 15px; font-weight: 700; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.page-tab.on { background: var(--surface); color: var(--accent); box-shadow: 0 2px 8px -4px rgba(20, 30, 80, .35); }
+.page-tab:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+h1 { font-family: var(--font-display); font-size: 28px; line-height: 1.3; margin: 18px 0 4px; text-wrap: balance; }
+.lead { margin: 0 0 16px; color: var(--muted); font-size: 15px; }
+.tools { display: flex; gap: 8px; margin-bottom: 18px; }
+.tool {
+  font: inherit; font-size: 15px; font-weight: 700; min-height: 42px; padding: 0 14px;
+  border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer;
+}
+.tool:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Flow strip */
+.flow { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: grid; gap: 10px; margin-bottom: 26px; }
+.flow-label { font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--muted); margin: 0; }
+.chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; margin: 0; padding: 0; list-style: none; }
+.chain li { display: flex; align-items: center; gap: 4px; }
+.chain li + li::before { content: "→"; color: var(--muted); font-weight: 700; margin-right: 2px; }
+.step { background: var(--chip); color: var(--ink); border-radius: 10px; padding: 4px 10px; font-size: 15px; font-weight: 700; }
+.step small { font-weight: 500; color: var(--muted); }
+
+/* Units */
+.unit { margin-bottom: 28px; }
+.unit-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.unit-head h2 { font-family: var(--font-display); font-size: 22px; margin: 0; line-height: 1.35; }
+.unit-head .pg { font-size: 14px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.concepts { display: grid; gap: 10px; }
+
+details.c { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+details.c > summary {
+  list-style: none; cursor: pointer; padding: 14px 16px; display: grid; gap: 4px;
+  border-radius: 16px;
+}
+details.c > summary::-webkit-details-marker { display: none; }
+details.c > summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.c-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.c-name { font-size: 19px; font-weight: 800; }
+.c-meta { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.stars { color: var(--star); font-size: 15px; letter-spacing: 1px; }
+.c-pg { font-size: 13px; font-weight: 700; color: var(--muted); }
+.c-why { font-size: 16px; color: var(--muted); word-break: keep-all; }
+.c-why b { color: var(--ink); }
+.chev { font-size: 14px; color: var(--muted); transition: transform .2s ease; }
+details[open] .chev { transform: rotate(180deg); }
+.c-body { padding: 0 16px 16px; display: grid; gap: 12px; border-top: 1px dashed var(--line); padding-top: 14px; margin: 0 0 0; }
+.c-body ul { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; word-break: keep-all; }
+.c-body li::marker { color: var(--accent); }
+.mark { background: linear-gradient(transparent 55%, var(--hl) 55%); color: inherit; padding: 0 2px; }
+.why-chain { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 15px; font-weight: 700; }
+.why-chain span { background: var(--chip); border-radius: 8px; padding: 2px 8px; }
+.why-chain i { font-style: normal; color: var(--muted); }
+
+.tw { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; min-width: 300px; }
+th, td { border: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: top; word-break: keep-all; }
+th { background: var(--chip); font-weight: 700; }
+td.num, th.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.memo {
+  background: var(--memo); color: var(--memo-ink); border-radius: 4px 14px 4px 14px;
+  padding: 8px 14px; font-family: var(--font-hand); font-size: 23px; line-height: 1.35;
+  transform: rotate(-0.6deg); box-shadow: 0 4px 10px -6px rgba(0,0,0,.35);
+}
+.memo small { display: block; font-family: var(--font-body); font-size: 12px; font-weight: 700; opacity: .7; letter-spacing: .04em; }
+
+/* Pairs + checks */
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: grid; gap: 12px; }
+.pair { display: grid; gap: 4px; padding-bottom: 12px; border-bottom: 1px dashed var(--line); }
+.pair:last-child { border-bottom: 0; padding-bottom: 0; }
+.pair h3 { margin: 0; font-size: 17px; }
+.pair p { margin: 0; font-size: 15px; word-break: keep-all; }
+.check li { margin-bottom: 6px; word-break: keep-all; font-size: 15px; }
+.go-cards { display: flex; align-items: center; justify-content: center; min-height: 54px; border-radius: 16px; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 17px; text-decoration: none; margin-top: 8px; }
+.go-cards:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+
+/* Page tabs (6 pages, 3x2) */
+.pages { grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.page-tab { flex-direction: row; gap: 3px; min-height: 38px; font-size: 13px; line-height: 1.2; padding: 0 4px; white-space: nowrap; }
+.page-tab .n { font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <nav class="pages" aria-label="페이지">
+      <a class="page-tab" href="index.html"><span class="n">①</span>암기카드</a>
+      <a class="page-tab on" href="index2.html" aria-current="page"><span class="n">②</span>개념원리</a>
+      <a class="page-tab" href="index3.html"><span class="n">③</span>메모리게임</a>
+      <a class="page-tab" href="index4.html"><span class="n">④</span>스토리보드</a>
+      <a class="page-tab" href="index5.html"><span class="n">⑤</span>경복궁3D</a>
+      <a class="page-tab" href="index6.html"><span class="n">⑥</span>기차3D</a>
+    </nav>
+  </header>
+
+  <h1>조선 후기 개념원리</h1>
+  <p class="lead">노트 4쪽 내용만으로 정리했어요. 개념을 탭하면 자세히 열려요. ★는 노트에 그려진 별 개수예요.</p>
+  <div class="tools">
+    <button class="tool" id="open-all" type="button">모두 펼치기</button>
+    <button class="tool" id="close-all" type="button">모두 접기</button>
+  </div>
+
+  <section class="flow" aria-label="전체 흐름">
+    <p class="flow-label">노트 흐름 메모 (p.1)</p>
+    <ol class="chain">
+      <li><span class="step">붕당 <small>서로 견제</small></span></li>
+      <li><span class="step">예송</span></li>
+      <li><span class="step">환국 <small>한 붕당 독차지</small></span></li>
+      <li><span class="step">탕평 <small>왕이 조정</small></span></li>
+    </ol>
+    <p class="flow-label">이어서 (p.2)</p>
+    <ol class="chain">
+      <li><span class="step">정조 사후 세도 정치</span></li>
+      <li><span class="step">삼정의 문란</span></li>
+      <li><span class="step">농민 봉기</span></li>
+    </ol>
+  </section>
+
+  <!-- Unit 1 -->
+  <section class="unit">
+    <div class="unit-head"><h2>① 붕당 정치 → 환국 → 탕평</h2><span class="pg">p.1</span></div>
+    <div class="concepts">
+      <details class="c">
+        <summary>
+          <span class="c-row"><span class="c-name">붕당과 예송</span><span class="c-meta"><span class="stars" aria-label="별 1개">★</span><span class="c-pg">p.1</span><span class="chev" aria-hidden="true">▼</span></span></span>
+          <span class="c-why">사림이 <b>이조 전랑 자리</b>를 두고 갈라져 서로 견제했다.</span>
+        </summary>
+        <div class="c-body">
+          <ul>
+            <li>선조 때 사림이 <b>동인 · 서인</b>으로 나뉨 → 동인은 다시 남인 · 북인</li>
+            <li>광해군: 북인 정권 · 명과 후금 사이 <span class="mark">중립 외교</span> → <b>인조반정(1623)</b>으로 서인 집권</li>
+            <li>현종 때 <b>예송</b> = 왕실 상복을 몇 년 입나 논쟁</li>
+          </ul>
+          <div class="tw"><table>
+            <tr><th>예송</th><th>계기</th><th>서인</th><th>남인</th><th>결과</th></tr>
+            <tr><td class="num">기해(1659)</td><td>효종 사망</td><td>1년</td><td>3년</td><td>서인 승</td></tr>
+            <tr><td class="num">갑인(1674)</td><td>효종비 사망</td><td>9개월</td><td>1년</td><td>남인 승</td></tr>
+          </table></div>
+        </div>
+      </details>
+
+      <details class="c">
+        <summary>
+          <span class="c-row"><span class="c-name">숙종의 환국</span><span class="c-meta"><span class="stars" aria-label="별 1개, 빈출">★ 빈출</span><span class="c-pg">p.1</span><span class="chev" aria-hidden="true">▼</span></span></span>
+          <span class="c-why">정권 잡은 붕당이 한꺼번에 바뀌며 <b>한 붕당이 독차지</b>했다.</span>
+        </summary>
+        <div class="c-body">
+          <div class="tw"><table>
+            <tr><th>환국</th><th class="num">연도</th><th>정권</th></tr>
+            <tr><td>경신환국</td><td class="num">1680</td><td>남인 → 서인</td></tr>
+            <tr><td>기사환국</td><td class="num">1689</td><td>서인 → 남인</td></tr>
+            <tr><td>갑술환국</td><td class="num">1694</td><td>남인 → 서인</td></tr>
+          </table></div>
+          <ul>
+            <li>환국 = 정권을 잡은 붕당이 한꺼번에 바뀜 → <span class="mark">한 붕당이 독차지(일당 전제화)</span></li>
+            <li>경신환국 뒤 서인이 <b>노론 · 소론</b>으로 갈림</li>
+            <li>기사환국 때 <b>송시열</b> 죽음</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="c">
+        <summary>
+          <span class="c-row"><span class="c-name">영조의 탕평</span><span class="c-meta"><span class="stars" aria-label="별 2개">★★</span><span class="c-pg">p.1</span><span class="chev" aria-hidden="true">▼</span></span></span>
+          <span class="c-why">왕이 붕당을 조정하려고 <b>붕당의 근거지와 힘</b>을 줄였다.</span>
+        </summary>
+        <div class="c-body">
+          <ul>
+            <li>성균관 앞에 <b>탕평비 (1742)</b> · 붕당의 근거지 <span class="mark">서원을 크게 정리</span></li>
+            <li>이조 전랑의 후임자 추천권(<b>통청권</b>) 없앰</li>
+            <li><b>균역법(1750)</b> · <b>속대전</b> 편찬 · 신문고 다시 설치 · 가혹한 형벌 폐지 · 청계천 준설</li>
+          </ul>
+          <div class="why-chain"><span>통청권 폐지</span><i>→</i><span>붕당 힘 약화</span></div>
+        </div>
+      </details>
+
+      <details class="c">
+        <summary>
+          <span class="c-row"><span class="c-name">정조의 탕평</span><span class="c-meta"><span class="stars" aria-label="별 3개">★★★</span><span class="c-pg">p.1</span><span class="chev" aria-hidden="true">▼</span></span></span>
+          <span class="c-why"><b>규장각 · 장용영 · 화성 · 신해통공</b>으로 개혁했다.</span>
+        </summary>
+        <div class="c-body">
+          <ul>
+            <li><b>규장각(1776)</b>: 왕실 도서관 + 정책 연구 · <b>초계문신제</b>(젊은 관리 재교육)</li>
+            <li><b>장용영</b> = 왕의 친위 부대 · <b>수원 화성</b> 건설(1796 완공)</li>
+            <li><span class="mark">신해통공(1791)</span>: 육의전 빼고 시전 상인의 금난전권 폐지</li>
+            <li>대전통편 편찬 · 서얼도 등용(규장각 검서관 박제가 · 유득공 · 이덕무)</li>
+          </ul>
+          <div class="why-chain"><span>신해통공</span><i>→</i><span>사상 활동 자유</span></div>
+          <p class="memo"><small>노트 메모</small>영조 = 탕평비 · 균역법 · 속대전<br>정조 = 규장각 · 장용영 · 화성 · 신해통공<br>← 시험에서 자꾸 섞임!!</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- Unit 2 -->
+  <section class="unit">
+    <div class="unit-head"><h2>② 세도 정치와 농민 봉기</h2><span class="pg">p.2</span></div>
+    <div class="concepts">
+      <details class="c">
+        <summary>
+          <span class="c-row"><span class="c-name">세도 정치</span><span class="c-meta"><span class="stars" aria-label="별 없음">☆</span><span class="c-pg">p.2</span><span class="chev" aria-hidden="true">▼</span></span></span>
+          <span class="c-why">정조가 죽은 뒤 <b>왕의 외척 가문</b>이 권력을 독점했다.</span>
+        </summary>
+        <div class="c-body">
+          <ul>
+            <li>순조 · 헌종 · 철종, 약 60년</li>
+            <li>안동 김씨 · 풍양 조씨</li>
+            <li><b>비변사</b>에 권력 집중 · 과거 시험 문란 · 매관매직</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="c">
+        <summary>
+          <span class="c-row"><span class="c-name">삼정의 문란</span><span class="c-meta"><span class="stars" aria-label="별 2개">★★</span><span class="c-pg">p.2</span><span class="chev" aria-hidden="true">▼</span></span></span>
+          <span class="c-why">세금 세 가지(<b>전정 · 군정 · 환곡</b>)가 모두 무너졌다.</span>
+        </summary>
+        <div class="c-body">
+          <div class="tw"><table>
+            <tr><th>삼정</th><th>무엇</th><th>어떻게 문란해졌나</th></tr>
+            <tr><td>전정</td><td>토지세</td><td>정해진 것보다 훨씬 많이 걷음</td></tr>
+            <tr><td>군정</td><td>군포</td><td>죽은 사람(백골징포) · 어린아이(황구첨정)에게 걷고, 이웃(인징) · 친척(족징)에게 떠넘김</td></tr>
+            <tr><td>환곡</td><td>봄에 빌려주고 가을에 받음</td><td>억지로 빌려주고 높은 이자 → 사실상 고리대</td></tr>
+          </table></div>
+          <p class="memo"><small>노트 메모</small>군정 용어 4개 꼭 외우기! 백골 · 황구 · 인징 · 족징</p>
+        </div>
+      </details>
+
+      <details class="c">
+        <summary>
+          <span class="c-row"><span class="c-name">농민 봉기</span><span class="c-meta"><span class="stars" aria-label="별 3개">★★★</span><span class="c-pg">p.2</span><span class="chev" aria-hidden="true">▼</span></span></span>
+          <span class="c-why"><b>세도 정치와 삼정의 문란</b>이 농민 봉기로 이어졌다.</span>
+        </summary>
+        <div class="c-body">
+          <div class="tw"><table>
+            <tr><th></th><th>홍경래의 난</th><th>임술 농민 봉기</th></tr>
+            <tr><th>언제</th><td class="num">1811 (순조)</td><td class="num">1862 (철종)</td></tr>
+            <tr><th>어디서</th><td>평안도 (가산에서 시작, 정주성 점령)</td><td>진주에서 시작 → 전국으로</td></tr>
+            <tr><th>왜</th><td>평안도 사람 차별 + 세도 정치</td><td>경상 우병사 백낙신의 수탈 + 삼정의 문란</td></tr>
+            <tr><th>그 뒤</th><td>관군에 진압</td><td>정부가 <b>삼정이정청</b> 설치 (안핵사 박규수)</td></tr>
+          </table></div>
+          <p class="memo"><small>노트 메모</small>1811 홍경래 = 평안도<br>1862 임술 = 진주 → 삼정이정청<br>숫자 거꾸로 외우지 말 것!</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- Unit 3 -->
+  <section class="unit">
+    <div class="unit-head"><h2>③ 수취 체제 개편 · 경제 변화</h2><span class="pg">p.3</span></div>
+    <div class="concepts">
+      <details class="c">
+        <summary>
+          <span class="c-row"><span class="c-name">세금 제도 세 가지</span><span class="c-meta"><span class="stars" aria-label="별 3개, 무조건 나옴">★★★</span><span class="c-pg">p.3</span><span class="chev" aria-hidden="true">▼</span></span></span>
+          <span class="c-why">무엇에 매기던 세금을 바꿨는지로 구분: <b>영 = 땅 · 대 = 특산물 · 균 = 군대</b></span>
+        </summary>
+        <div class="c-body">
+          <div class="tw"><table>
+            <tr><th>제도</th><th>바뀐 세금</th><th>언제</th><th>핵심</th></tr>
+            <tr><td><b>영정법</b></td><td>전세(토지세)</td><td class="num">인조 1635</td><td>풍년 · 흉년 상관없이 토지 1결당 쌀 <b>4~6두</b>로 고정</td></tr>
+            <tr><td><b>대동법</b></td><td>공납(특산물)</td><td class="num">광해군 1608 경기도</td><td>특산물 대신 토지 1결당 쌀 <b>12두</b>(또는 베 · 동전) · 선혜청 담당 · 공인 등장</td></tr>
+            <tr><td><b>균역법</b></td><td>군역(군포)</td><td class="num">영조 1750</td><td>군포 1년 <b>2필 → 1필</b> · 모자란 만큼 결작(1결당 <b>2두</b>) · 선무군관포 · 어장세 · 염세 · 선박세</td></tr>
+          </table></div>
+          <div class="why-chain"><span>대동법</span><i>→</i><span>공인 등장</span></div>
+          <p class="memo"><small>노트 메모</small>외우는 법: 영 = 땅 / 대 = 특산물 / 균 = 군대 ← 셋이 헷갈림!</p>
+        </div>
+      </details>
+
+      <details class="c">
+        <summary>
+          <span class="c-row"><span class="c-name">농업 변화</span><span class="c-meta"><span class="stars" aria-label="별 없음">☆</span><span class="c-pg">p.3</span><span class="chev" aria-hidden="true">▼</span></span></span>
+          <span class="c-why"><b>모내기법</b>이 퍼져 일손이 줄고 농사 방식이 바뀌었다.</span>
+        </summary>
+        <div class="c-body">
+          <div class="why-chain"><span>모내기법(이양법) 전국</span><i>→</i><span>벼 · 보리 이모작</span><i>·</i><span>광작</span></div>
+          <ul>
+            <li>일손 줄어 한 사람이 넓은 땅을 지음(<b>광작</b>)</li>
+            <li>상품 작물: 인삼 · 담배 · 면화 · 고추 · 채소</li>
+            <li>밭에선 <b>견종법</b>(고랑에 씨 뿌리기)</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="c">
+        <summary>
+          <span class="c-row"><span class="c-name">상업 발달</span><span class="c-meta"><span class="stars" aria-label="별 2개">★★</span><span class="c-pg">p.3</span><span class="chev" aria-hidden="true">▼</span></span></span>
+          <span class="c-why"><b>공인과 사상</b>이 성장하고 동전이 널리 쓰였다.</span>
+        </summary>
+        <div class="c-body">
+          <ul>
+            <li><b>공인</b>: 대동법 이후 관청에 물건 대 주는 상인</li>
+            <li>장시 전국 1,000여 곳 · 보부상 · 포구에선 <b>객주 · 여각</b>(위탁 판매 · 숙박 · 돈 빌려주기)</li>
+          </ul>
+          <div class="tw"><table>
+            <tr><th>사상</th><th>지역</th><th>활동</th></tr>
+            <tr><td>송상</td><td>개성</td><td>인삼</td></tr>
+            <tr><td>경강상인</td><td>한강</td><td>운송</td></tr>
+            <tr><td>만상</td><td>의주</td><td>청과 무역</td></tr>
+            <tr><td>내상</td><td>동래</td><td>일본과 무역</td></tr>
+          </table></div>
+          <div class="why-chain"><span>상평통보 숙종 때 전국 유통</span><i>→</i><span>동전 부족 = <span class="mark">전황</span></span></div>
+          <p class="memo"><small>노트 메모</small>상인 이름 + 지역 짝!<br>송상-개성 · 만상-의주 · 내상-동래 · 경강-한강</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- Unit 4 -->
+  <section class="unit">
+    <div class="unit-head"><h2>④ 실학과 국학</h2><span class="pg">p.4</span></div>
+    <div class="concepts">
+      <details class="c">
+        <summary>
+          <span class="c-row"><span class="c-name">중농학파</span><span class="c-meta"><span class="stars" aria-label="별 3개">★★★</span><span class="c-pg">p.4</span><span class="chev" aria-hidden="true">▼</span></span></span>
+          <span class="c-why"><b>토지 제도를 고치자.</b></span>
+        </summary>
+        <div class="c-body">
+          <div class="tw"><table>
+            <tr><th>학자</th><th>책</th><th>주장</th></tr>
+            <tr><td>유형원</td><td>반계수록</td><td><b>균전론</b>: 신분에 따라 토지를 나눠 주자</td></tr>
+            <tr><td>이익</td><td>성호사설</td><td><b>한전론</b>: 집안마다 영업전(최소 땅)은 사고팔지 못하게 · 나라를 좀먹는 6좀</td></tr>
+            <tr><td>정약용</td><td>목민심서 · 경세유표 · 흠흠신서</td><td><b>여전론</b>: 마을 단위로 함께 짓고 일한 만큼 나누자</td></tr>
+          </table></div>
+          <p class="memo"><small>노트 메모</small>중농 = 땅 (유 · 이 · 정)<br>이익 = 6좀 · 한전론</p>
+        </div>
+      </details>
+
+      <details class="c">
+        <summary>
+          <span class="c-row"><span class="c-name">중상학파</span><span class="c-meta"><span class="stars" aria-label="별 3개">★★★</span><span class="c-pg">p.4</span><span class="chev" aria-hidden="true">▼</span></span></span>
+          <span class="c-why"><b>상공업을 키우자.</b></span>
+        </summary>
+        <div class="c-body">
+          <div class="tw"><table>
+            <tr><th>학자</th><th>책</th><th>주장</th></tr>
+            <tr><td>유수원</td><td>우서</td><td>상공업 진흥 · 사농공상은 직업의 차이일 뿐</td></tr>
+            <tr><td>홍대용</td><td>임하경륜 · 의산문답</td><td><b>지전설</b>(지구가 돈다) · 중국 중심 세계관 비판</td></tr>
+            <tr><td>박지원</td><td>열하일기 · 양반전</td><td>수레 · 선박 이용 · 화폐 유통 · 양반 비판</td></tr>
+            <tr><td>박제가</td><td>북학의</td><td>청 문물 수용 · <span class="mark">소비를 우물에 비유</span>(퍼 써야 물이 찬다)</td></tr>
+          </table></div>
+          <p class="memo"><small>노트 메모</small>중상 = 장사 · 수레 (유 · 홍 · 박 · 박)<br>박제가 = 우물! · 홍대용 = 지구가 돈다!</p>
+        </div>
+      </details>
+
+      <details class="c">
+        <summary>
+          <span class="c-row"><span class="c-name">국학</span><span class="c-meta"><span class="stars" aria-label="별 없음">☆</span><span class="c-pg">p.4</span><span class="chev" aria-hidden="true">▼</span></span></span>
+          <span class="c-why"><b>우리 것</b>을 연구했다.</span>
+        </summary>
+        <div class="c-body">
+          <ul>
+            <li>유득공 <b>발해고</b>: 신라 · 발해를 '남북국'으로</li>
+            <li>안정복 <b>동사강목</b></li>
+            <li>이중환 <b>택리지</b>(살기 좋은 곳)</li>
+            <li>김정호 <b>대동여지도</b>(1861)</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- Pairs -->
+  <section class="unit">
+    <div class="unit-head"><h2>헷갈리기 쉬운 짝</h2></div>
+    <div class="box">
+      <div class="pair"><h3>영조 vs 정조</h3><p>영조: 탕평비 · 균역법 · 속대전 / 정조: 규장각 · 장용영 · 화성 · 신해통공</p></div>
+      <div class="pair"><h3>영정법 vs 대동법 vs 균역법</h3><p>1결당 영정법 <b>4~6두</b> · 대동법 <b>12두</b> · 균역법 결작 <b>2두</b></p></div>
+      <div class="pair"><h3>홍경래의 난 vs 임술 농민 봉기</h3><p>1811 · 순조 · 평안도 / 1862 · 철종 · 진주 → 삼정이정청</p></div>
+      <div class="pair"><h3>기해예송 vs 갑인예송</h3><p>'1년'을 주장한 쪽: 기해예송은 서인, 갑인예송은 남인</p></div>
+      <div class="pair"><h3>유형원 vs 유수원</h3><p>유형원: 중농 · 반계수록 · 균전론 / 유수원: 중상 · 우서 · 사농공상은 직업 차이</p></div>
+      <div class="pair"><h3>경신환국 vs 갑술환국</h3><p>둘 다 남인 → 서인. 경신 1680, 갑술 1694</p></div>
+    </div>
+  </section>
+
+  <!-- Checks -->
+  <section class="unit">
+    <div class="unit-head"><h2>노트에서 확인이 필요한 곳</h2></div>
+    <div class="box">
+      <ul class="check">
+        <li><b>p.3 대동법 "이이의 건의로 시작"</b> — 일반적으로는 광해군 때 이원익(한백겸)의 건의로 시작. 이이는 선조 때 수미법을 제안했다.</li>
+        <li><b>p.3 대동법 "1708 전국 확대"</b> — 정확히는 평안도 · 함경도 제외.</li>
+        <li><b>p.4 "중상학파(북학파)" 안의 유수원</b> — 북학파는 보통 홍대용 · 박지원 · 박제가를 가리킨다.</li>
+        <li><b>p.4 정약용 칸의 "거중기"</b> — 토지 주장이 아니라 화성 건설 기구(p.1).</li>
+      </ul>
+    </div>
+  </section>
+
+  <a class="go-cards" href="index.html">암기카드로 문제 풀기 →</a>
+</div>
+
+<script>
+const all = () => document.querySelectorAll("details.c");
+document.getElementById("open-all").addEventListener("click", () => all().forEach((d) => { d.open = true; }));
+document.getElementById("close-all").addEventListener("click", () => all().forEach((d) => { d.open = false; }));
+</script>
+</body>
+</html>

@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>조선 후기 암기카드</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+/* Layout: one phone-width column. Sticky progress header, one flip card, sticky thumb-reach controls. */
+:root {
+  --bg: #EDF0F6;
+  --surface: #FFFFFF;
+  --ink: #18203D;
+  --muted: #5A6383;
+  --line: #D5DBE8;
+  --accent: #2A3E99;
+  --accent-ink: #FFFFFF;
+  --chip: #E2E7F5;
+  --back: #1E2A66;
+  --back-ink: #F2F4FB;
+  --back-muted: #BAC3E6;
+  --back-line: #3A4790;
+  --back-wrong: #FFB3AC;
+  --hl: #FFE06B;
+  --hl-ink: #18203D;
+  --know: #1E7F58;
+  --unsure: #B4570C;
+  --font-body: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-display: "Gowun Batang", "Nanum Myeongjo", "AppleMyungjo", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1222; --surface: #181E36; --ink: #E7EAF4; --muted: #9AA3C1; --line: #2A3253;
+    --accent: #93A6FF; --accent-ink: #0E1222; --chip: #232B4A;
+    --back: #27337A; --back-ink: #F2F4FB; --back-muted: #BAC3E6; --back-line: #3E4C9A; --back-wrong: #FFB3AC;
+    --hl: #F0CB45; --hl-ink: #18203D; --know: #5FD3A0; --unsure: #FFB066;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1222; --surface: #181E36; --ink: #E7EAF4; --muted: #9AA3C1; --line: #2A3253;
+  --accent: #93A6FF; --accent-ink: #0E1222; --chip: #232B4A;
+  --back: #27337A; --back-ink: #F2F4FB; --back-muted: #BAC3E6; --back-line: #3E4C9A; --back-wrong: #FFB3AC;
+  --hl: #F0CB45; --hl-ink: #18203D; --know: #5FD3A0; --unsure: #FFB066;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 1.6;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg);
+}
+.app {
+  max-width: 560px;
+  margin: 0 auto;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* Header */
+.top {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 5;
+  background: var(--bg);
+  padding-block: 14px 12px;
+  display: grid;
+  gap: 10px;
+}
+.top-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.deck-name { font-family: var(--font-display); font-size: 17px; font-weight: 700; margin: 0; color: var(--muted); letter-spacing: 0.01em; }
+.count { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap; }
+.count .of { color: var(--muted); font-weight: 500; }
+.bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: inherit; transition: width .25s ease; }
+
+/* Card */
+.stage-wrap { flex: 1; padding-block: 6px 16px; }
+.stage { touch-action: pan-y; will-change: transform; }
+.stage.anim { transition: transform .2s ease, opacity .2s ease; }
+.card {
+  perspective: 1400px;
+  cursor: pointer;
+  outline: none;
+  border-radius: 22px;
+}
+.card:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
+.flipper {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform .45s cubic-bezier(.2,.7,.2,1);
+}
+.card.is-flipped .flipper { transform: rotateY(180deg); }
+.flipper.no-anim { transition: none; }
+.face {
+  grid-area: 1 / 1;
+  border-radius: 22px;
+  padding: 22px 20px 20px;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 52vh;
+  min-width: 0;
+}
+.front { background: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 30px -18px rgba(20, 30, 80, .35); }
+.back { background: var(--back); color: var(--back-ink); transform: rotateY(180deg); }
+
+.meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 14px; font-weight: 700; letter-spacing: 0.04em;
+  padding: 4px 12px; border-radius: 99px;
+  background: var(--chip); color: var(--accent);
+}
+.qno { font-size: 15px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.back .chip { background: rgba(255,255,255,.12); color: var(--back-ink); }
+.back .qno { color: var(--back-muted); }
+
+.question { font-size: 22px; font-weight: 500; line-height: 1.55; margin: 0; text-wrap: pretty; word-break: keep-all; overflow-wrap: anywhere; }
+.question b { font-weight: 800; color: var(--accent); }
+.blank {
+  display: inline-block; min-width: 3.2em; text-align: center;
+  border-bottom: 3px solid var(--accent); color: transparent;
+  margin: 0 .15em; line-height: 1.2;
+}
+.opts { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.opts li {
+  display: grid; grid-template-columns: 1.6em 1fr; gap: 6px; align-items: start;
+  font-size: 19px; line-height: 1.5; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 12px;
+  word-break: keep-all; overflow-wrap: anywhere;
+}
+.opts .mk { font-weight: 700; color: var(--accent); }
+.hint { margin-top: auto; font-size: 14px; color: var(--muted); text-align: center; }
+
+/* Back */
+.label { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; color: var(--back-muted); margin: 0 0 6px; }
+.answer { margin: 0; font-family: var(--font-display); font-size: 32px; font-weight: 700; line-height: 1.35; word-break: keep-all; }
+.answer .hl {
+  background: linear-gradient(transparent 12%, var(--hl) 12%, var(--hl) 94%, transparent 94%);
+  color: var(--hl-ink);
+  padding: 0 .2em;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  border-radius: 3px;
+}
+.answer .hl.num { font-family: var(--font-body); font-weight: 800; display: inline-block; line-height: 1.25; padding: .02em .28em; }
+.answer-sub { display: block; font-family: var(--font-body); font-size: 18px; font-weight: 500; color: var(--back-ink); margin-top: 6px; }
+.why { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.why li {
+  display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: baseline;
+  font-size: 17px; line-height: 1.55; padding-block: 8px;
+  border-top: 1px solid var(--back-line);
+  word-break: keep-all; overflow-wrap: anywhere;
+}
+.why li:first-child { border-top: 0; }
+.tag { font-size: 12px; font-weight: 800; letter-spacing: 0.04em; padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+.tag.ok { background: var(--hl); color: var(--hl-ink); }
+.tag.no { border: 1px solid var(--back-wrong); color: var(--back-wrong); }
+.src {
+  justify-self: start;
+  font-size: 15px; font-weight: 700; color: var(--back-ink);
+  border: 1.5px solid var(--back-muted); border-radius: 8px; padding: 4px 12px;
+}
+
+/* Controls */
+.controls {
+  position: sticky; bottom: 0; z-index: 5;
+  background: var(--bg);
+  padding-block: 10px calc(12px + env(safe-area-inset-bottom, 0px));
+  display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 10px;
+}
+.btn {
+  font: inherit; font-size: 18px; font-weight: 700;
+  min-height: 56px; border-radius: 16px;
+  border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  cursor: pointer; touch-action: manipulation;
+}
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn:disabled { opacity: .38; cursor: default; }
+.btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.swipe-tip { text-align: center; font-size: 13px; color: var(--muted); margin: 0 0 2px; grid-column: 1 / -1; }
+
+/* Page tabs */
+.pages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px; background: var(--chip); border-radius: 14px; }
+.page-tab {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 42px; border-radius: 10px;
+  font-size: 15px; font-weight: 700; color: var(--muted); text-decoration: none; white-space: nowrap;
+}
+.page-tab.on { background: var(--surface); color: var(--accent); box-shadow: 0 2px 8px -4px rgba(20, 30, 80, .35); }
+.page-tab:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Today seen · remaining */
+.today { display: flex; gap: 8px; flex-wrap: wrap; }
+.today-item {
+  font-size: 15px; font-weight: 500; color: var(--muted);
+  background: var(--chip); border-radius: 99px; padding: 4px 12px;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.today-item b { color: var(--ink); font-weight: 800; margin-left: 2px; }
+
+/* Tally + restart/shuffle */
+.tally-row { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+.tally { margin: 0; font-size: 15px; font-weight: 500; color: var(--muted); display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tally b { color: var(--ink); font-weight: 800; }
+.tally .sep { width: 8px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.dot.know { background: var(--know); }
+.dot.unsure { background: var(--unsure); }
+.mini-btns { display: flex; gap: 6px; }
+.mini {
+  font: inherit; font-size: 14px; font-weight: 700;
+  padding: 4px 12px; min-height: 36px; border-radius: 10px;
+  border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  cursor: pointer; touch-action: manipulation;
+}
+.mini:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Back-face mark buttons */
+.back-foot { margin-top: auto; display: grid; gap: 14px; }
+.marks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mark-btn {
+  font: inherit; font-size: 18px; font-weight: 800;
+  min-height: 56px; border-radius: 14px;
+  cursor: pointer; touch-action: manipulation;
+}
+.mark-btn.know { background: var(--back-ink); color: var(--back); border: 1.5px solid var(--back-ink); }
+.mark-btn.unsure { background: transparent; color: var(--back-ink); border: 1.5px solid var(--back-muted); }
+.mark-btn[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--hl); }
+.mark-btn:focus-visible { outline: 3px solid var(--hl); outline-offset: 2px; }
+
+/* End screen */
+.done {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 22px;
+  padding: 28px 20px; min-height: 52vh;
+  display: flex; flex-direction: column; justify-content: center; gap: 22px;
+  text-align: center;
+}
+.done-title { font-family: var(--font-display); font-size: 28px; font-weight: 700; margin: 0; text-wrap: balance; }
+.done-tally { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.stat { min-width: 120px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); display: grid; gap: 2px; }
+.stat .num { font-size: 34px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat.know .num { color: var(--know); }
+.stat.unsure .num { color: var(--unsure); }
+.stat .lab { font-size: 15px; font-weight: 500; color: var(--muted); }
+.done-btns { display: grid; gap: 10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .flipper, .stage.anim, .bar > i { transition: none !important; }
+}
+
+/* Page tabs (6 pages, 3x2) */
+.pages { grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.page-tab { flex-direction: row; gap: 3px; min-height: 38px; font-size: 13px; line-height: 1.2; padding: 0 4px; white-space: nowrap; }
+.page-tab .n { font-size: 12px; }
+</style>
+
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <nav class="pages" aria-label="페이지">
+      <a class="page-tab on" href="index.html" aria-current="page"><span class="n">①</span>암기카드</a>
+      <a class="page-tab" href="index2.html"><span class="n">②</span>개념원리</a>
+      <a class="page-tab" href="index3.html"><span class="n">③</span>메모리게임</a>
+      <a class="page-tab" href="index4.html"><span class="n">④</span>스토리보드</a>
+      <a class="page-tab" href="index5.html"><span class="n">⑤</span>경복궁3D</a>
+      <a class="page-tab" href="index6.html"><span class="n">⑥</span>기차3D</a>
+    </nav>
+    <div class="today" aria-live="polite">
+      <span class="today-item">오늘 본 카드 <b id="today-n">0</b></span>
+      <span class="today-item">남은 카드 <b id="left-n">20</b></span>
+    </div>
+    <div class="top-row">
+      <h1 class="deck-name">조선 후기 예상 문제</h1>
+      <div class="count" id="count" aria-live="polite"><span id="cur">1</span> <span class="of">/ <span id="total">20</span></span></div>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <div class="tally-row">
+      <p class="tally" aria-live="polite"><span class="dot know"></span>알아요 <b id="know-n">0</b><span class="sep"></span><span class="dot unsure"></span>헷갈려요 <b id="unsure-n">0</b></p>
+      <div class="mini-btns">
+        <button class="mini" id="restart" type="button">처음부터</button>
+        <button class="mini" id="shuffle" type="button">순서 섞기</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage-wrap">
+    <div class="stage" id="stage">
+      <div class="card" id="card" role="button" tabindex="0" aria-label="카드를 눌러 뒤집기">
+        <div class="flipper" id="flipper">
+          <section class="face front" id="front" aria-hidden="false"></section>
+          <section class="face back" id="back" aria-hidden="true"></section>
+        </div>
+      </div>
+      <section class="done" id="done" hidden>
+        <p class="done-title" id="done-title">20문제 다 봤어요</p>
+        <div class="done-tally">
+          <div class="stat know"><span class="num" id="done-know">0</span><span class="lab">알아요</span></div>
+          <div class="stat unsure"><span class="num" id="done-unsure">0</span><span class="lab">헷갈려요</span></div>
+        </div>
+        <div class="done-btns">
+          <button class="btn primary" id="review" type="button">헷갈려요만 다시 보기 (<span id="review-n">0</span>)</button>
+          <button class="btn" id="restart2" type="button">처음부터</button>
+          <button class="btn" id="shuffle2" type="button">순서 섞기</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <nav class="controls" aria-label="카드 이동">
+    <p class="swipe-tip">카드를 탭하면 뒤집기 · 옆으로 밀면 이전/다음</p>
+    <button class="btn" id="prev" type="button">이전</button>
+    <button class="btn primary" id="flip" type="button">정답 보기</button>
+    <button class="btn" id="next" type="button">다음</button>
+  </nav>
+</div>
+
+<script>
+const MARKS = ["①","②","③","④","⑤"];
+const CARDS = [
+  { n:1, type:"객관식", q:"<b>정조</b> 때 있었던 일로 옳은 것은?",
+    opts:["탕평비 건립","균역법 실시","속대전 편찬","신해통공 시행","이조 전랑 통청권 폐지"], a:"④",
+    ex:["④ 신해통공(1791)은 정조 때","① 탕평비(1742)는 영조","② 균역법(1750)은 영조","③ 속대전은 영조","⑤ 통청권 폐지는 영조"], src:"p.1" },
+  { n:2, type:"객관식", q:"<b>대동법</b>에 대한 설명으로 옳은 것은?",
+    opts:["풍년·흉년 상관없이 토지 1결당 쌀 4~6두로 고정했다","특산물 대신 토지 1결당 쌀 12두를 걷었다","군포를 1년 2필에서 1필로 줄였다","결작으로 1결당 2두를 걷었다","인조 때 처음 실시되었다"], a:"②",
+    ex:["② 대동법은 공납(특산물) 대신 1결당 12두","① 4~6두 고정은 영정법","③ 2필→1필은 균역법","④ 결작 2두는 균역법","⑤ 인조(1635)는 영정법이고, 대동법은 광해군 때 시작"], src:"p.3" },
+  { n:3, type:"객관식", q:"<b>임술 농민 봉기(1862)</b>에 대한 설명으로 옳은 것은?",
+    opts:["평안도 사람에 대한 차별이 원인이었다","가산에서 시작해 정주성을 점령했다","순조 때 일어났다","경상 우병사 백낙신의 수탈이 원인이었다","1811년에 일어났다"], a:"④",
+    ex:["④ 임술 봉기의 원인은 백낙신의 수탈과 삼정의 문란","① 평안도 차별은 홍경래의 난","② 가산·정주성은 홍경래의 난","③ 순조 때는 홍경래의 난(임술은 철종)","⑤ 1811년은 홍경래의 난"], src:"p.2" },
+  { n:4, type:"객관식", q:"숙종 때의 환국 중 정권이 <b>남인에서 서인으로</b> 바뀐 것을 모두 고른 것은?",
+    opts:["경신환국·기사환국","경신환국·갑술환국","기사환국·갑술환국","기사환국만","경신환국·기사환국·갑술환국"], a:"②",
+    ex:["② 경신(1680)과 갑술(1694)이 남인→서인","① 기사환국은 서인→남인","③ 기사환국은 서인→남인","④ 기사환국은 서인→남인","⑤ 기사환국이 섞여 있음"], src:"p.1" },
+  { n:5, type:"객관식", q:"실학자와 책·주장을 바르게 연결한 것은?",
+    opts:["유형원 - 우서 - 상공업 진흥","유수원 - 우서 - 사농공상은 직업의 차이일 뿐","이익 - 성호사설 - 지전설","홍대용 - 북학의 - 소비를 우물에 비유","박지원 - 열하일기 - 균전론"], a:"②",
+    ex:["② 유수원은 우서를 쓰고 사농공상이 직업 차이라고 함","① 우서·상공업 진흥은 유수원(유형원은 반계수록·균전론)","③ 지전설은 홍대용(이익은 한전론·6좀)","④ 북학의·우물은 박제가","⑤ 균전론은 유형원(박지원은 수레·화폐)"], src:"p.4" },
+  { n:6, type:"객관식", q:"군정의 문란 중 <b>어린아이에게 군포를 걷은 것</b>은?",
+    opts:["백골징포","황구첨정","인징","족징","환곡"], a:"②",
+    ex:["② 황구첨정은 어린아이에게 걷은 것","① 백골징포는 죽은 사람에게","③ 인징은 이웃에게 떠넘긴 것","④ 족징은 친척에게 떠넘긴 것","⑤ 환곡은 군정이 아니라 곡식을 빌려주는 제도"], src:"p.2" },
+  { n:7, type:"객관식", q:"상인과 활동 지역·내용을 바르게 연결한 것은?",
+    opts:["송상 - 의주, 청과 무역","만상 - 동래, 일본과 무역","내상 - 개성, 인삼","경강상인 - 한강, 운송","공인 - 포구, 위탁 판매·숙박"], a:"④",
+    ex:["④ 경강상인은 한강에서 운송","① 송상은 개성·인삼(의주·청은 만상)","② 만상은 의주·청(동래·일본은 내상)","③ 내상은 동래·일본(개성·인삼은 송상)","⑤ 공인은 관청에 물건을 대는 상인(포구 위탁 판매·숙박은 객주·여각)"], src:"p.3" },
+  { n:8, type:"객관식", q:"<b>갑인예송(1674)</b>에 대한 설명으로 옳은 것은?",
+    opts:["효종이 죽은 것이 계기였다","서인은 1년을 주장했다","남인은 3년을 주장했다","남인의 주장이 받아들여졌다","숙종 때 일어났다"], a:"④",
+    ex:["④ 갑인예송은 남인 승","① 효종 사망은 기해예송(갑인은 효종비 사망)","② 갑인예송에서 서인은 9개월(1년은 기해예송의 서인)","③ 갑인예송에서 남인은 1년(3년은 기해예송의 남인)","⑤ 예송은 현종 때"], src:"p.1" },
+  { n:9, type:"단답형", q:"정조가 1776년에 세운 왕실 도서관이자 정책 연구 기관은?", a:"규장각",
+    ex:["정답: 왕실 도서관 + 정책 연구","장용영은 왕의 친위 부대라서 오답","선혜청은 대동법 담당 기관이라서 오답"], src:"p.1" },
+  { n:10, type:"단답형", q:"임술 농민 봉기(1862) 뒤에 정부가 설치한 기구는?", a:"삼정이정청",
+    ex:["정답: 노트에 '정부가 삼정이정청 설치 (안핵사 박규수)'","비변사는 세도 정치 때 권력이 모인 곳이라서 오답","선혜청은 대동법 담당이라서 오답"], src:"p.2" },
+  { n:11, type:"단답형", q:"영정법을 실시한 왕은?", a:"인조",
+    ex:["정답: 인조 1635년","광해군은 대동법을 시작한 왕이라서 오답","영조는 균역법을 실시한 왕이라서 오답"], src:"p.3" },
+  { n:12, type:"단답형", q:"『반계수록』을 쓰고, 신분에 따라 토지를 나눠 주자는 균전론을 주장한 학자는?", a:"유형원",
+    ex:["정답: 중농학파 유형원","유수원은 우서·상공업 진흥(중상학파)이라서 오답","이익은 한전론이라서 오답"], src:"p.4" },
+  { n:13, type:"단답형", q:"유득공이 쓴 책으로, 신라와 발해를 '남북국'으로 부른 책은?", a:"발해고",
+    ex:["정답: 유득공 발해고","동사강목은 안정복이라서 오답","택리지는 이중환(살기 좋은 곳)이라서 오답"], src:"p.4" },
+  { n:14, type:"단답형", q:"대동법 실시 이후 관청에 물건을 대 주던 상인은?", a:"공인",
+    ex:["정답: 대동법 이후 등장","보부상은 장시와 함께 적힌 상인이고, 관청에 물건을 대는 상인이 아니라서 오답","객주·여각은 포구에서 위탁 판매·숙박을 하던 곳이라서 오답"], src:"p.3" },
+  { n:15, type:"빈칸", q:"광해군은 명과 후금 사이에서 (  ) 외교를 펼쳤으나, (  )(1623)으로 서인이 집권했다.", a:"중립 / 인조반정",
+    ex:["정답: 노트에 '명과 후금 사이 중립 외교 → 인조반정(1623)으로 서인 집권'","경신환국(1680)도 서인 집권이지만 숙종 때라서 오답"], src:"p.1" },
+  { n:16, type:"빈칸", q:"박제가는 『북학의』에서 소비를 (  )에 비유하여, 퍼 써야 물이 찬다고 했다.", a:"우물",
+    ex:["정답: 노트 메모 \"박제가 = 우물!\"","지구가 돈다(지전설)는 홍대용이라서 오답"], src:"p.4" },
+  { n:17, type:"빈칸", q:"정조가 죽은 뒤 순조·헌종·철종 약 60년 동안 이어진 (  ) 정치 시기에는 안동 김씨·풍양 조씨가 권력을 독점하고, (  )에 권력이 집중되었다.", a:"세도 / 비변사",
+    ex:["정답: 노트에 '세도 정치 (순조 · 헌종 · 철종, 약 60년)', '비변사에 권력 집중'","탕평은 왕이 붕당을 조정한 정치라서 오답","선혜청은 대동법 담당이라서 오답"], src:"p.2" },
+  { n:18, type:"빈칸", q:"모내기법(이양법)이 전국으로 퍼지면서 벼·보리 (  )이 가능해졌고, 일손이 줄어 한 사람이 넓은 땅을 짓는 (  )이 나타났다.", a:"이모작 / 광작",
+    ex:["정답: 모내기법의 결과","견종법은 밭에서 고랑에 씨를 뿌리는 방법이라서 오답"], src:"p.3" },
+  { n:19, type:"빈칸", q:"균역법으로 줄어든 수입은 토지 1결당 (  )두를 걷는 결작 등으로 채웠다.", a:"2",
+    ex:["정답: 결작은 1결당 2두","12두는 대동법이라서 오답","4~6두는 영정법이라서 오답"], src:"p.3" },
+  { n:20, type:"빈칸", q:"숙종 때 상평통보가 전국에 유통되자 동전이 모자라는 (  ) 현상이 나타났다.", a:"전황",
+    ex:["정답: 상평통보가 숙종 때 전국에 유통되면서 동전이 모자라게 된 현상이 전황","공인·객주는 상인이나 상업 시설이라 현상이 아니라서 오답"], src:"p.3" }
+];
+
+const $ = (id) => document.getElementById(id);
+const stage = $("stage"), card = $("card"), flipper = $("flipper");
+const front = $("front"), back = $("back"), done = $("done");
+const prevBtn = $("prev"), nextBtn = $("next"), flipBtn = $("flip");
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ALL = CARDS.map((_, i) => i);
+const KEY = "joseon-card-state";
+
+let order = ALL.slice();   // card indices in this round
+let pos = 0;               // position in order; pos === order.length is the end screen
+let marks = {};            // card index -> "know" | "unsure"
+let flipped = false;
+let busy = false;
+
+try {
+  const s = JSON.parse(localStorage.getItem(KEY));
+  if (s && Array.isArray(s.order) && s.order.length &&
+      s.order.every((i) => Number.isInteger(i) && i >= 0 && i < CARDS.length)) {
+    order = s.order;
+    pos = Math.min(Math.max(0, s.pos | 0), order.length);
+    if (s.marks && typeof s.marks === "object") marks = s.marks;
+  }
+} catch (e) {}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify({ order, pos, marks })); } catch (e) {}
+}
+const atEnd = () => pos >= order.length;
+function counts() {
+  let k = 0, u = 0;
+  for (const v of Object.values(marks)) { if (v === "know") k++; else if (v === "unsure") u++; }
+  return { k, u };
+}
+
+/* 오늘 본 카드: distinct cards flipped or checked today, kept per day */
+const TODAY_KEY = "joseon-card-today";
+function todayStr() { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+let today = { day: todayStr(), seen: [] };
+try {
+  const t = JSON.parse(localStorage.getItem(TODAY_KEY));
+  if (t && t.day === today.day && Array.isArray(t.seen)) {
+    today.seen = t.seen.filter((i) => Number.isInteger(i) && i >= 0 && i < CARDS.length);
+  }
+} catch (e) {}
+function rollDay() { const d = todayStr(); if (today.day !== d) today = { day: d, seen: [] }; }
+function markSeen(ci) {
+  rollDay();
+  if (!today.seen.includes(ci)) {
+    today.seen.push(ci);
+    try { localStorage.setItem(TODAY_KEY, JSON.stringify(today)); } catch (e) {}
+  }
+  $("today-n").textContent = today.seen.length;
+}
+
+function blanks(html) {
+  return html.replace(/\(  \)/g, '<span class="blank" aria-label="빈칸">(  )</span>');
+}
+
+function render() {
+  const { k, u } = counts();
+  $("know-n").textContent = k;
+  $("unsure-n").textContent = u;
+  rollDay();
+  $("today-n").textContent = today.seen.length;
+  $("left-n").textContent = Math.max(0, order.length - pos);
+  const end = atEnd();
+  card.hidden = end;
+  done.hidden = !end;
+  $("cur").textContent = end ? order.length : pos + 1;
+  $("total").textContent = order.length;
+  $("bar").style.width = (end ? 100 : (pos + 1) / order.length * 100) + "%";
+  prevBtn.disabled = pos === 0;
+  nextBtn.disabled = end;
+  flipBtn.disabled = end;
+  save();
+
+  if (end) {
+    $("done-title").textContent = order.length + "문제 다 봤어요";
+    $("done-know").textContent = k;
+    $("done-unsure").textContent = u;
+    $("review-n").textContent = u;
+    $("review").hidden = u === 0;
+    return;
+  }
+
+  const ci = order[pos];
+  const m = marks[ci];
+  const c = CARDS[ci];
+  const opts = c.opts
+    ? '<ol class="opts">' + c.opts.map((o, i) => `<li><span class="mk">${MARKS[i]}</span><span>${o}</span></li>`).join("") + "</ol>"
+    : "";
+  front.innerHTML = `
+    <div class="meta"><span class="chip">${c.type}</span><span class="qno">문제 ${c.n}</span></div>
+    <p class="question">${blanks(c.q)}</p>
+    ${opts}
+    <p class="hint">탭해서 정답 보기</p>`;
+
+  let answerHtml = `<span class="hl${c.opts ? " num" : ""}">${c.a}</span>`;
+  if (c.opts) {
+    const k = MARKS.indexOf(c.a);
+    if (k >= 0) answerHtml += `<span class="answer-sub">${c.opts[k]}</span>`;
+  }
+  const why = c.ex.map((line, i) =>
+    `<li><span class="tag ${i === 0 ? "ok" : "no"}">${i === 0 ? "정답" : "오답"}</span><span>${line}</span></li>`
+  ).join("");
+  back.innerHTML = `
+    <div class="meta"><span class="chip">${c.type}</span><span class="qno">문제 ${c.n}</span></div>
+    <div><p class="label">정답</p><p class="answer">${answerHtml}</p></div>
+    <div><p class="label">해설</p><ul class="why">${why}</ul></div>
+    <div class="back-foot">
+      <span class="src">근거 · 노트 ${c.src}</span>
+      <div class="marks">
+        <button type="button" class="mark-btn know" data-mark="know" aria-pressed="${m === "know"}">알아요</button>
+        <button type="button" class="mark-btn unsure" data-mark="unsure" aria-pressed="${m === "unsure"}">헷갈려요</button>
+      </div>
+    </div>`;
+}
+
+function setFlipped(v, instant) {
+  flipped = v;
+  if (v && !atEnd()) markSeen(order[pos]);
+  if (instant) flipper.classList.add("no-anim");
+  card.classList.toggle("is-flipped", v);
+  front.setAttribute("aria-hidden", v ? "true" : "false");
+  back.setAttribute("aria-hidden", v ? "false" : "true");
+  front.inert = v;
+  back.inert = !v;
+  flipBtn.textContent = v ? "문제 보기" : "정답 보기";
+  if (instant) { void flipper.offsetWidth; flipper.classList.remove("no-anim"); }
+}
+
+function go(dir) {
+  if (busy) return;
+  const target = pos + dir;
+  if (target < 0 || target > order.length) { snapBack(); return; }
+  ding();
+  if (reduceMotion) {
+    pos = target; setFlipped(false, true); render(); stage.style.transform = ""; return;
+  }
+  busy = true;
+  stage.classList.add("anim");
+  stage.style.transform = `translateX(${-dir * 110}%)`;
+  stage.style.opacity = "0";
+  setTimeout(() => {
+    pos = target;
+    setFlipped(false, true);
+    render();
+    window.scrollTo({ top: 0 });
+    stage.classList.remove("anim");
+    stage.style.transform = `translateX(${dir * 60}%)`;
+    void stage.offsetWidth;
+    stage.classList.add("anim");
+    stage.style.transform = "";
+    stage.style.opacity = "";
+    setTimeout(() => { stage.classList.remove("anim"); busy = false; }, 210);
+  }, 200);
+}
+
+/* 띠링: two soft bell tones made in the browser, no sound file */
+let audioCtx = null;
+function ding() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const t = audioCtx.currentTime;
+    [[1318.5, 0], [1975.5, 0.09]].forEach(([freq, delay]) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t + delay);
+      gain.gain.exponentialRampToValueAtTime(0.22, t + delay + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + delay + 0.7);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t + delay);
+      osc.stop(t + delay + 0.75);
+    });
+  } catch (e) {}
+}
+
+function snapBack() {
+  stage.classList.add("anim");
+  stage.style.transform = "";
+  setTimeout(() => stage.classList.remove("anim"), 210);
+}
+
+/* Tap to flip, swipe to move */
+let sx = 0, sy = 0, dx = 0, mode = null, suppressClick = false;
+stage.addEventListener("touchstart", (e) => {
+  if (busy || e.touches.length > 1) return;
+  sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = 0; mode = null;
+  stage.classList.remove("anim");
+}, { passive: true });
+stage.addEventListener("touchmove", (e) => {
+  if (busy || mode === "v") return;
+  const x = e.touches[0].clientX - sx, y = e.touches[0].clientY - sy;
+  if (!mode) {
+    if (Math.abs(x) > 10 && Math.abs(x) > Math.abs(y)) mode = "h";
+    else if (Math.abs(y) > 10) { mode = "v"; return; }
+    else return;
+  }
+  dx = x;
+  const edge = ((pos === 0 && dx > 0) || (atEnd() && dx < 0)) ? 0.35 : 1;
+  stage.style.transform = `translateX(${dx * edge}px) rotate(${dx * edge / 40}deg)`;
+}, { passive: true });
+stage.addEventListener("touchend", () => {
+  if (mode === "h") {
+    suppressClick = true; setTimeout(() => { suppressClick = false; }, 350);
+    if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1); else snapBack();
+  }
+  mode = null;
+});
+stage.addEventListener("touchcancel", () => { if (mode === "h") snapBack(); mode = null; });
+
+card.addEventListener("click", () => { if (!suppressClick && !busy) setFlipped(!flipped); });
+card.addEventListener("keydown", (e) => {
+  if (e.target !== card) return;
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setFlipped(!flipped); }
+});
+flipBtn.addEventListener("click", () => setFlipped(!flipped));
+prevBtn.addEventListener("click", () => go(-1));
+nextBtn.addEventListener("click", () => go(1));
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest && e.target.closest("button")) return;
+  if (e.key === "ArrowRight") go(1);
+  else if (e.key === "ArrowLeft") go(-1);
+});
+
+/* 알아요 · 헷갈려요: record, then move on */
+back.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-mark]");
+  if (!b) return;
+  e.stopPropagation();
+  if (busy || suppressClick) return;
+  const ci = order[pos];
+  marks[ci] = b.dataset.mark;
+  markSeen(ci);
+  // drop any later repeat of this card, then re-queue 헷갈려요 three cards later
+  for (let j = order.length - 1; j > pos; j--) if (order[j] === ci) order.splice(j, 1);
+  if (b.dataset.mark === "unsure") order.splice(Math.min(pos + 4, order.length), 0, ci);
+  render();
+  go(1);
+});
+
+/* Rounds: start over, shuffle, review the 헷갈려요 cards */
+function startRound(list, keepMarks) {
+  if (busy) return;
+  order = list;
+  pos = 0;
+  if (!keepMarks) marks = {};
+  setFlipped(false, true);
+  stage.style.transform = "";
+  stage.style.opacity = "";
+  render();
+  window.scrollTo({ top: 0 });
+}
+function shuffled() {
+  const a = ALL.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+$("restart").addEventListener("click", () => startRound(ALL.slice(), false));
+$("restart2").addEventListener("click", () => startRound(ALL.slice(), false));
+$("shuffle").addEventListener("click", () => startRound(shuffled(), false));
+$("shuffle2").addEventListener("click", () => startRound(shuffled(), false));
+$("review").addEventListener("click", () => {
+  const list = ALL.filter((i) => marks[i] === "unsure");
+  if (list.length) startRound(list, true);
+});
+
+setFlipped(false, true);
+render();
+</script>
+
+</body>
+</html>

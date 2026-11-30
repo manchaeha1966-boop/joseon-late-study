@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>조선 후기 역사 기차</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+/* Layout: one-screen app. Page tabs, a 3D view of a steam train on a loop line, driving controls, the route and the station card. */
+:root {
+  --bg: #EDF0F6; --surface: #FFFFFF; --ink: #18203D; --muted: #5A6383; --line: #D5DBE8;
+  --accent: #2A3E99; --accent-ink: #FFFFFF; --chip: #E2E7F5;
+  --hl: #FFE06B; --hl-ink: #18203D; --go: #1E7F58; --stop: #C2413A;
+  --font-body: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-display: "Gowun Batang", "Nanum Myeongjo", "AppleMyungjo", serif;
+  color-scheme: light;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1222; --surface: #181E36; --ink: #E7EAF4; --muted: #9AA3C1; --line: #2A3253;
+    --accent: #93A6FF; --accent-ink: #0E1222; --chip: #232B4A;
+    --hl: #F0CB45; --hl-ink: #18203D; --go: #5FD3A0; --stop: #FF8F86;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1222; --surface: #181E36; --ink: #E7EAF4; --muted: #9AA3C1; --line: #2A3253;
+  --accent: #93A6FF; --accent-ink: #0E1222; --chip: #232B4A;
+  --hl: #F0CB45; --hl-ink: #18203D; --go: #5FD3A0; --stop: #FF8F86;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 17px; line-height: 1.55;
+  -webkit-tap-highlight-color: transparent; overflow-x: hidden;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.app {
+  max-width: 760px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; padding-block: 0 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 14px 10px; }
+.pages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; background: var(--chip); border-radius: 14px; }
+.page-tab {
+  display: flex; align-items: center; justify-content: center; gap: 3px;
+  min-height: 38px; border-radius: 10px; font-size: 13px; font-weight: 700; line-height: 1.2; padding: 0 4px;
+  color: var(--muted); text-decoration: none; white-space: nowrap;
+}
+.page-tab .n { font-size: 12px; }
+.page-tab.on { background: var(--surface); color: var(--accent); box-shadow: 0 2px 8px -4px rgba(20, 30, 80, .35); }
+.page-tab:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 10px 0 6px; }
+h1 { font-family: var(--font-display); font-size: 25px; line-height: 1.3; margin: 0; }
+.hint { font-size: 13px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+
+.view {
+  position: relative; height: min(56vh, 520px); min-height: 320px;
+  border-radius: 18px; overflow: hidden; border: 1px solid var(--line);
+  background: linear-gradient(#BFDDF0, #EAF3F8); touch-action: none;
+}
+.view canvas { display: block; width: 100%; height: 100%; }
+.hud {
+  position: absolute; left: 10px; top: 10px; z-index: 2; display: grid; gap: 4px;
+  font-size: 12px; font-weight: 800; color: #18203D;
+}
+.hud span { background: rgba(255,255,255,.9); border-radius: 8px; padding: 2px 8px; font-variant-numeric: tabular-nums; justify-self: start; }
+.fail {
+  position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center;
+  font-size: 15px; color: #18203D; background: rgba(255,255,255,.85);
+}
+
+/* Driving panel */
+.panel { margin-top: 12px; display: grid; gap: 10px; }
+.row { display: flex; gap: 8px; }
+.btn {
+  flex: 1; font: inherit; font-size: 16px; font-weight: 800; min-height: 52px; padding: 0 10px;
+  border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer;
+}
+.btn.go { background: var(--go); border-color: var(--go); color: #fff; flex: 1.4; }
+.btn.go.running { background: var(--stop); border-color: var(--stop); }
+.btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.speed { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; }
+.speed input { width: 100%; accent-color: var(--accent); min-height: 32px; }
+.speed output { font-variant-numeric: tabular-nums; min-width: 72px; text-align: right; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; background: var(--chip); border-radius: 12px; }
+.seg button {
+  font: inherit; font-size: 14px; font-weight: 700; min-height: 40px; border: 0; border-radius: 9px;
+  background: transparent; color: var(--muted); cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--accent); box-shadow: 0 2px 8px -4px rgba(20, 30, 80, .35); }
+.seg button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+.check input { width: 22px; height: 22px; accent-color: var(--accent); }
+
+/* Route */
+.route { list-style: none; margin: 14px 0 10px; padding: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.route li { display: flex; align-items: center; gap: 4px; }
+.route li + li::before { content: "—"; color: var(--muted); }
+.stn {
+  font: inherit; font-size: 14px; font-weight: 700; min-height: 36px; padding: 0 10px;
+  border-radius: 99px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer;
+}
+.stn.next { border-color: var(--accent); color: var(--accent); }
+.stn.here { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.stn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.info { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: grid; gap: 6px; }
+.info .status { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: .04em; color: var(--accent); }
+.info h2 { margin: 0; font-family: var(--font-display); font-size: 23px; }
+.info h2 small { font-family: var(--font-body); font-size: 14px; color: var(--muted); margin-left: 6px; }
+.info ul { margin: 0; padding-left: 1.1em; display: grid; gap: 3px; font-size: 16px; word-break: keep-all; }
+.small-print { margin-top: 10px; font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <nav class="pages" aria-label="페이지">
+      <a class="page-tab" href="index.html"><span class="n">①</span>암기카드</a>
+      <a class="page-tab" href="index2.html"><span class="n">②</span>개념원리</a>
+      <a class="page-tab" href="index3.html"><span class="n">③</span>메모리게임</a>
+      <a class="page-tab" href="index4.html"><span class="n">④</span>스토리보드</a>
+      <a class="page-tab" href="index5.html"><span class="n">⑤</span>경복궁3D</a>
+      <a class="page-tab on" href="index6.html" aria-current="page"><span class="n">⑥</span>기차3D</a>
+    </nav>
+  </header>
+
+  <div class="title-row"><h1>조선 후기 역사 기차</h1><span class="hint">끌어서 회전 · 두 손가락 확대</span></div>
+
+  <div class="view" id="view">
+    <div class="hud" aria-hidden="true"><span id="hud-speed">0 km/h</span><span id="hud-next">다음 역 · 탕평역</span></div>
+    <div class="fail" id="fail" hidden>3D를 불러오지 못했어요. 인터넷 연결을 확인하거나 다른 브라우저로 열어 주세요.</div>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <button class="btn go" id="go" type="button">▶ 출발</button>
+      <button class="btn" id="whistle" type="button">기적 소리</button>
+      <button class="btn" id="sound" type="button" aria-pressed="true">소리 켜짐</button>
+    </div>
+    <label class="speed" for="speed">속도
+      <input type="range" id="speed" min="10" max="100" value="55">
+      <output id="speed-out" for="speed">66 km/h</output>
+    </label>
+    <div class="seg" role="group" aria-label="시점">
+      <button type="button" data-cam="chase" aria-pressed="true">따라가기</button>
+      <button type="button" data-cam="orbit" aria-pressed="false">전체 보기</button>
+      <button type="button" data-cam="cab" aria-pressed="false">기관실</button>
+    </div>
+    <label class="check"><input type="checkbox" id="stop-each" checked> 역마다 4초 정차</label>
+  </div>
+
+  <ol class="route" id="route" aria-label="노선"></ol>
+
+  <section class="info" aria-live="polite">
+    <p class="status" id="st-status">출발 전 · 지금 있는 역</p>
+    <h2 id="st-name">붕당역<small>노트 p.1</small></h2>
+    <ul id="st-facts"></ul>
+  </section>
+
+  <p class="small-print">기차와 선로는 꾸며 만든 모형이에요. 역 안내 내용은 노트(조선후기_요약노트.pdf)에서만 가져왔어요.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const view = $("view");
+
+  /* ---------- Stations: each one is a unit of the note ---------- */
+  const STATIONS = [
+    { name: "붕당역", pg: "p.1", facts: ["선조 때 이조 전랑 자리 다툼 → 동인 · 서인", "광해군 중립 외교 → 인조반정(1623) 서인 집권", "예송: 기해(1659) 서인 승 · 갑인(1674) 남인 승", "환국: 경신 1680 · 기사 1689 · 갑술 1694 → 일당 전제화"] },
+    { name: "탕평역", pg: "p.1", facts: ["영조: 탕평비(1742) · 균역법(1750) · 속대전 · 통청권 폐지", "정조: 규장각(1776) · 장용영 · 수원 화성(1796)", "신해통공(1791): 육의전 빼고 금난전권 폐지", "메모: 영조 · 정조 시험에서 자꾸 섞임!!"] },
+    { name: "세도역", pg: "p.2", facts: ["세도 정치: 순조 · 헌종 · 철종 약 60년, 안동 김씨 · 풍양 조씨", "삼정의 문란: 백골징포 · 황구첨정 · 인징 · 족징", "홍경래의 난 1811 · 평안도", "임술 농민 봉기 1862 · 진주 → 삼정이정청"] },
+    { name: "경제역", pg: "p.3", facts: ["영정법 1결당 4~6두 · 대동법 12두 · 균역법 2필 → 1필", "모내기법 → 이모작 · 광작", "송상-개성 · 경강상인-한강 · 만상-의주 · 내상-동래", "상평통보 전국 유통 → 전황"] },
+    { name: "실학역", pg: "p.4", facts: ["중농: 유형원 균전론 · 이익 한전론 · 정약용 여전론", "중상: 유수원 우서 · 홍대용 지전설 · 박지원 · 박제가(우물)", "국학: 유득공 발해고 · 안정복 동사강목 · 이중환 택리지", "김정호 대동여지도(1861)"] }
+  ];
+
+  function showStation(i, status) {
+    const st = STATIONS[i];
+    $("st-status").textContent = status;
+    $("st-name").textContent = st.name;
+    const sm = document.createElement("small"); sm.textContent = "노트 " + st.pg;
+    $("st-name").appendChild(sm);
+    const ul = $("st-facts"); ul.textContent = "";
+    st.facts.forEach((f) => { const li = document.createElement("li"); li.textContent = f; ul.appendChild(li); });
+  }
+  const routeEl = $("route"), stnBtns = [];
+  STATIONS.forEach((st, i) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "stn"; b.textContent = st.name;
+    b.addEventListener("click", () => showStation(i, "역 안내 (미리 보기)"));
+    li.appendChild(b); routeEl.appendChild(li); stnBtns.push(b);
+  });
+  showStation(0, "출발 전 · 지금 있는 역");
+
+  if (!window.THREE || !THREE.OrbitControls) { $("fail").hidden = false; return; }
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
+  catch (e) { $("fail").hidden = false; return; }
+
+  /* ---------- Sound (made in the browser) ---------- */
+  let audio = null, soundOn = true;
+  function ac() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audio) audio = new AC();
+    if (audio.state === "suspended") audio.resume();
+    return audio;
+  }
+  function whistle(len) {
+    if (!soundOn) return;
+    try {
+      const a = ac(); if (!a) return;
+      const t = a.currentTime, dur = len || 1.1;
+      const filter = a.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = 1900;
+      const gain = a.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.16, t + 0.06);
+      gain.gain.setValueAtTime(0.16, t + dur - 0.25);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      filter.connect(gain); gain.connect(a.destination);
+      [440, 554.4, 659.3].forEach((f) => {
+        const o = a.createOscillator(); o.type = "sawtooth"; o.frequency.value = f;
+        const lfo = a.createOscillator(), lg = a.createGain();
+        lfo.frequency.value = 6; lg.gain.value = 4; lfo.connect(lg); lg.connect(o.frequency);
+        o.connect(filter); o.start(t); o.stop(t + dur + 0.05); lfo.start(t); lfo.stop(t + dur + 0.05);
+      });
+    } catch (e) {}
+  }
+  function ding() {
+    if (!soundOn) return;
+    try {
+      const a = ac(); if (!a) return;
+      const t = a.currentTime;
+      [[1318.5, 0], [1975.5, 0.09]].forEach(([f, d]) => {
+        const o = a.createOscillator(), g = a.createGain();
+        o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t + d);
+        g.gain.exponentialRampToValueAtTime(0.2, t + d + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.7);
+        o.connect(g); g.connect(a.destination); o.start(t + d); o.stop(t + d + 0.75);
+      });
+    } catch (e) {}
+  }
+
+  /* ---------- Scene ---------- */
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xC6E0F0);
+  scene.fog = new THREE.Fog(0xC6E0F0, 160, 420);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 1000);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  view.prepend(renderer.domElement);
+
+  scene.add(new THREE.HemisphereLight(0xFFFFFF, 0x7E9A5C, 0.75));
+  const sun = new THREE.DirectionalLight(0xFFF1DA, 0.85);
+  sun.position.set(80, 130, 60);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -120, right: 120, top: 120, bottom: -120, near: 10, far: 320 });
+  scene.add(sun);
+
+  const M = (c, extra) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, extra || {}));
+  const mat = {
+    grass: M(0x82A35D), ballast: M(0xA59E92), sleeper: M(0x6B4A33), rail: M(0x8C9199),
+    water: M(0x5E93B5, { transparent: true, opacity: 0.9 }), stone: M(0xBDB6A8),
+    boiler: M(0x23262D), smokebox: M(0x16181D), gold: M(0xC9A646), red: M(0xB23A2E),
+    cab: M(0x2A3E99), glass: M(0x1C2233), wheel: M(0xB23A2E), coal: M(0x1A1A1A),
+    roof: M(0x3B4048), platform: M(0xC9C0AE), post: M(0x6B4A33),
+    car1: M(0xEFE6D2), car2: M(0x9B3425), car3: M(0x2F7563),
+    trunk: M(0x6B4A33), leaf: M(0x4F7A3A), leaf2: M(0x5F8C44), mountain: M(0x6C8A55),
+    lamp: new THREE.MeshBasicMaterial({ color: 0xFFE9A0 })
+  };
+  function box(w, h, d, m, x, y, z) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    mesh.position.set(x || 0, (y || 0) + h / 2, z || 0);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    return mesh;
+  }
+  function cylZ(r1, r2, len, m, x, y, z, seg) {
+    const g = new THREE.CylinderGeometry(r1, r2, len, seg || 20); g.rotateX(Math.PI / 2);
+    const mesh = new THREE.Mesh(g, m); mesh.position.set(x, y, z); mesh.castShadow = true;
+    return mesh;
+  }
+
+  /* ---------- Ground, river, hills ---------- */
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), mat.grass);
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+  scene.add(ground);
+  const RIVER_X = 37, RIVER_W = 13;
+  const river = new THREE.Mesh(new THREE.PlaneGeometry(RIVER_W, 600), mat.water);
+  river.rotation.x = -Math.PI / 2; river.position.set(RIVER_X, 0.05, 0);
+  scene.add(river);
+  [[-120, -170, 60, 55], [-20, -200, 85, 75], [90, -180, 65, 60], [170, -60, 55, 45], [-170, 40, 50, 40], [60, 170, 50, 35]]
+    .forEach(([x, z, r, h]) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), mat.mountain); m.position.set(x, h / 2 - 2, z); scene.add(m); });
+
+  /* ---------- Track ---------- */
+  const CP = [[-80, -10], [-70, -50], [-30, -62], [10, -50], [40, -60], [80, -45], [92, -5], [78, 35], [40, 50], [5, 38], [-25, 55], [-65, 45], [-88, 20]]
+    .map(([x, z]) => new THREE.Vector3(x, 0, z));
+  const curve = new THREE.CatmullRomCurve3(CP, true, "centripetal");
+  const L = curve.getLength();
+  const wrap = (s) => ((s % L) + L) % L;
+  const P = (s) => curve.getPointAt(wrap(s) / L);
+  const T = (s) => curve.getTangentAt(wrap(s) / L).normalize();
+  const Nrm = (t) => new THREE.Vector3(-t.z, 0, t.x);
+  const inRiver = (x) => Math.abs(x - RIVER_X) < RIVER_W / 2 + 2;
+
+  const SEG = 900;
+  function offsetCurve(off, y) {
+    const pts = [];
+    for (let i = 0; i < SEG; i++) {
+      const s = (i / SEG) * L, p = P(s), n = Nrm(T(s));
+      pts.push(new THREE.Vector3(p.x + n.x * off, y, p.z + n.z * off));
+    }
+    return new THREE.CatmullRomCurve3(pts, true);
+  }
+  [0.75, -0.75].forEach((off) => {
+    const rail = new THREE.Mesh(new THREE.TubeGeometry(offsetCurve(off, 0.48), SEG, 0.11, 6, true), mat.rail);
+    rail.castShadow = true;
+    scene.add(rail);
+  });
+  /* Ballast ribbon */
+  (function () {
+    const pos = [], idx = [];
+    for (let i = 0; i <= SEG; i++) {
+      const s = (i / SEG) * L, p = P(s), n = Nrm(T(s));
+      pos.push(p.x + n.x * 1.8, 0.1, p.z + n.z * 1.8, p.x - n.x * 1.8, 0.1, p.z - n.z * 1.8);
+      if (i < SEG) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat.ballast); m.receiveShadow = true;
+    m.material.side = THREE.DoubleSide;
+    scene.add(m);
+  })();
+  /* Sleepers (and bridge deck over the river) */
+  (function () {
+    const count = Math.floor(L / 1.1);
+    const sleepers = new THREE.InstancedMesh(new THREE.BoxGeometry(2.6, 0.22, 0.5), mat.sleeper, count);
+    const deck = new THREE.InstancedMesh(new THREE.BoxGeometry(4.2, 0.35, 1.15), mat.stone, count);
+    const rails = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 1.0, 0.2), mat.gold, count * 2);
+    const d = new THREE.Object3D();
+    let nd = 0, nr = 0;
+    for (let k = 0; k < count; k++) {
+      const s = (k / count) * L, p = P(s), t = T(s), n = Nrm(t);
+      const yaw = Math.atan2(t.x, t.z);
+      d.position.set(p.x, 0.3, p.z); d.rotation.set(0, yaw, 0); d.updateMatrix();
+      sleepers.setMatrixAt(k, d.matrix);
+      if (inRiver(p.x)) {
+        d.position.set(p.x, 0.0, p.z); d.updateMatrix(); deck.setMatrixAt(nd++, d.matrix);
+        if (k % 2 === 0) [1, -1].forEach((sd) => {
+          d.position.set(p.x + n.x * 2 * sd, 0.7, p.z + n.z * 2 * sd); d.updateMatrix(); rails.setMatrixAt(nr++, d.matrix);
+        });
+      }
+    }
+    deck.count = nd; rails.count = nr;
+    sleepers.receiveShadow = true;
+    scene.add(sleepers, deck, rails);
+  })();
+
+  /* ---------- Trees (kept off the track) ---------- */
+  (function () {
+    const samples = [];
+    for (let i = 0; i < 160; i++) samples.push(P((i / 160) * L));
+    const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.4, 2.4, 6), mat.trunk, 220);
+    const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.1, 0), mat.leaf, 220);
+    const d = new THREE.Object3D();
+    let n = 0, tries = 0;
+    while (n < 220 && tries < 3000) {
+      tries++;
+      const x = (Math.random() - 0.5) * 300, z = (Math.random() - 0.5) * 260;
+      if (inRiver(x)) continue;
+      if (samples.some((p) => Math.hypot(p.x - x, p.z - z) < 9)) continue;
+      const s = 0.8 + Math.random() * 0.7;
+      d.position.set(x, 1.2 * s, z); d.scale.set(s, s, s); d.rotation.set(0, 0, 0); d.updateMatrix(); trunks.setMatrixAt(n, d.matrix);
+      d.position.set(x, 3.4 * s, z); d.rotation.set(0, Math.random() * 3, 0); d.updateMatrix(); crowns.setMatrixAt(n, d.matrix);
+      n++;
+    }
+    trunks.count = crowns.count = n;
+    trunks.castShadow = crowns.castShadow = true;
+    scene.add(trunks, crowns);
+  })();
+
+  /* ---------- Stations ---------- */
+  function signTexture(name, pg) {
+    const c = document.createElement("canvas"); c.width = 512; c.height = 176;
+    const g = c.getContext("2d");
+    g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, 512, 176);
+    g.strokeStyle = "#2A3E99"; g.lineWidth = 14; g.strokeRect(7, 7, 498, 162);
+    g.fillStyle = "#18203D"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = "800 84px 'Noto Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif";
+    g.fillText(name, 256, 78);
+    g.fillStyle = "#2A3E99"; g.font = "700 30px 'Noto Sans KR', 'Malgun Gothic', sans-serif";
+    g.fillText("노트 " + pg, 256, 142);
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 4;
+    return tex;
+  }
+  const stationS = [];
+  (function () {
+    const center = new THREE.Vector3(0, 0, 0);
+    let u = 0.03;
+    STATIONS.forEach((st, i) => {
+      let s = u * L;
+      while (inRiver(P(s).x)) s += 6;
+      stationS.push(wrap(s));
+      const p = P(s), t = T(s), n = Nrm(t);
+      const out = n.dot(p.clone().sub(center)) > 0 ? 1 : -1;
+      const g = new THREE.Group();
+      g.position.set(p.x + n.x * out * 4.2, 0, p.z + n.z * out * 4.2);
+      g.rotation.y = Math.atan2(t.x, t.z);
+      g.add(box(4, 0.9, 18, mat.platform, 0, 0, 0));
+      const side = -out; /* local +x points to -n, so the track is at local x = out*... */
+      [-6, 6].forEach((z) => [-1.2, 1.2].forEach((x) => {
+        const post = box(0.25, 3, 0.25, mat.post, x, 0.9, z); g.add(post);
+      }));
+      g.add(box(3.6, 0.3, 14.5, mat.roof, 0, 3.9, 0));
+      g.add(box(0.6, 0.5, 3, mat.post, 1.0 * -side, 0.9, -2));
+      /* Sign on two posts, readable from both sides */
+      const tex = signTexture(st.name, st.pg);
+      const sm = new THREE.MeshBasicMaterial({ map: tex });
+      const plate = new THREE.Group();
+      const front = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.6), sm);
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.6), sm); back.rotation.y = Math.PI;
+      plate.add(front, back);
+      plate.position.set(0, 3.0, 7.6);
+      g.add(plate);
+      g.add(box(0.2, 2.4, 0.2, mat.post, -2.0, 0.9, 7.6), box(0.2, 2.4, 0.2, mat.post, 2.0, 0.9, 7.6));
+      scene.add(g);
+      u += 0.2;
+    });
+  })();
+
+  /* ---------- Train ---------- */
+  function wheel(r, w) {
+    const grp = new THREE.Group();
+    const g = new THREE.CylinderGeometry(r, r, w, 18); g.rotateZ(Math.PI / 2);
+    const m = new THREE.Mesh(g, mat.wheel); m.castShadow = true;
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, r * 1.7, 0.14), mat.gold);
+    const spoke2 = spoke.clone(); spoke2.rotation.x = Math.PI / 2;
+    grp.add(m, spoke, spoke2);
+    return grp;
+  }
+  function addWheels(g, list, r, y, xs) {
+    const out = [];
+    list.forEach((z) => xs.forEach((x) => {
+      const w = wheel(r, 0.28); w.position.set(x, y, z); g.add(w); out.push({ g: w, r });
+    }));
+    return out;
+  }
+  function makeLoco() {
+    const g = new THREE.Group();
+    g.add(box(2.2, 0.5, 9.4, mat.smokebox, 0, 0.75, 0));
+    g.add(cylZ(1.05, 1.05, 5.6, mat.boiler, 0, 2.35, 1.4));
+    g.add(cylZ(1.12, 1.12, 1.3, mat.smokebox, 0, 2.35, 4.6));
+    g.add(cylZ(0.75, 0.75, 0.12, mat.gold, 0, 2.35, 5.3, 24));
+    [0.2, 2.2, 3.9].forEach((z) => g.add(cylZ(1.09, 1.09, 0.16, mat.gold, 0, 2.35, z)));
+    const chim = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.3, 1.5, 12), mat.smokebox); chim.position.set(0, 4.05, 4.5); chim.castShadow = true; g.add(chim);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.46, 0.3, 12), mat.gold); cap.position.set(0, 4.9, 4.5); g.add(cap);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat.gold); dome.position.set(0, 3.35, 1.6); g.add(dome);
+    g.add(box(2.7, 2.6, 2.9, mat.cab, 0, 1.0, -2.7));
+    [1.36, -1.36].forEach((x) => g.add(box(0.06, 0.9, 1.4, mat.glass, x, 2.4, -2.5)));
+    g.add(box(1.8, 0.8, 0.06, mat.glass, 0, 2.5, -1.24));
+    g.add(box(3.1, 0.25, 3.4, mat.roof, 0, 3.6, -2.7));
+    const lamp = cylZ(0.3, 0.3, 0.35, mat.lamp, 0, 3.55, 5.0, 14); g.add(lamp);
+    const catcher = box(2.4, 0.7, 1.1, mat.red, 0, 0.05, 5.3); catcher.rotation.x = -0.45; g.add(catcher);
+    const wheels = []
+      .concat(addWheels(g, [2.2, 0.4, -1.4], 0.85, 0.85, [1.15, -1.15]))
+      .concat(addWheels(g, [4.3], 0.5, 0.5, [1.05, -1.05]));
+    const rods = [1.34, -1.34].map((x) => { const r = box(0.12, 0.18, 3.9, mat.gold, x, 0, 0.4); g.add(r); return r; });
+    g.userData = { wheels, rods, len: 10.4, chimney: new THREE.Vector3(0, 5.1, 4.5), cab: new THREE.Vector3(0, 3.3, -2.4) };
+    return g;
+  }
+  function makeTender() {
+    const g = new THREE.Group();
+    g.add(box(2.5, 1.9, 4.6, mat.cab, 0, 0.95, 0));
+    g.add(box(2.2, 0.4, 3.4, mat.coal, 0, 2.85, 0.2));
+    g.add(box(2.56, 0.2, 4.66, mat.gold, 0, 2.6, 0));
+    const wheels = addWheels(g, [1.4, -1.4], 0.5, 0.5, [1.05, -1.05]);
+    g.userData = { wheels, len: 4.6 };
+    return g;
+  }
+  function makeCar(m) {
+    const g = new THREE.Group();
+    g.add(box(2.7, 2.5, 8.4, m, 0, 1.0, 0));
+    g.add(box(2.74, 0.28, 8.44, mat.gold, 0, 2.95, 0));
+    [1.37, -1.37].forEach((x) => { for (let i = 0; i < 5; i++) g.add(box(0.06, 0.85, 1.0, mat.glass, x, 2.0, -3.2 + i * 1.6)); });
+    g.add(box(2.95, 0.3, 8.7, mat.roof, 0, 3.5, 0));
+    g.add(box(2.1, 0.3, 8.3, mat.roof, 0, 3.8, 0));
+    const wheels = addWheels(g, [3.4, 2.4, -2.4, -3.4], 0.45, 0.45, [1.05, -1.05]);
+    g.userData = { wheels, len: 8.4 };
+    return g;
+  }
+  const loco = makeLoco();
+  const cars = [loco, makeTender(), makeCar(mat.car1), makeCar(mat.car2), makeCar(mat.car3)];
+  const offsets = [];
+  { let o = 0; cars.forEach((c, i) => { if (i > 0) o -= cars[i - 1].userData.len / 2 + 0.6 + c.userData.len / 2; offsets.push(o); scene.add(c); }); }
+
+  /* Smoke puffs */
+  const puffs = [];
+  const puffGeo = new THREE.SphereGeometry(0.6, 10, 8);
+  for (let i = 0; i < 46; i++) {
+    const m = new THREE.Mesh(puffGeo, new THREE.MeshLambertMaterial({ color: 0xF4F4F2, transparent: true, opacity: 0, depthWrite: false }));
+    m.visible = false; scene.add(m); puffs.push({ m, life: 0, max: 2.2 });
+  }
+  let puffIdx = 0, puffTimer = 0;
+  function spawnPuff() {
+    const pf = puffs[puffIdx = (puffIdx + 1) % puffs.length];
+    pf.m.position.copy(loco.localToWorld(loco.userData.chimney.clone()));
+    pf.life = 0; pf.m.visible = true; pf.m.scale.setScalar(1);
+  }
+
+  /* ---------- Driving state ---------- */
+  let s = stationS[0], v = 0, running = false, dwellUntil = 0, departedFrom = 0, passedShown = -1;
+  const ACC = 5;
+  const speedEl = $("speed");
+  const vMax = () => (Number(speedEl.value) / 100) * 18;
+  const kmh = (vel) => Math.round(vel / 18 * 120);
+  speedEl.addEventListener("input", () => { $("speed-out").textContent = Math.round(Number(speedEl.value) * 1.2) + " km/h"; });
+
+  function aheadDist(i) { return wrap(stationS[i] - s); }
+  function nextStation() {
+    let best = -1, bd = Infinity;
+    stationS.forEach((_, i) => {
+      const d = aheadDist(i);
+      if (i === departedFrom && d < 0.6) return;
+      if (d < bd) { bd = d; best = i; }
+    });
+    return { i: best, d: bd };
+  }
+  function departStatus() {
+    const nx = nextStation();
+    $("st-status").textContent = "출발 · 다음 역은 " + STATIONS[nx.i].name + " (지난 역 안내)";
+  }
+  function markRoute(here, next) {
+    stnBtns.forEach((b, i) => { b.classList.toggle("here", i === here); b.classList.toggle("next", i === next && i !== here); });
+  }
+
+  const goBtn = $("go");
+  function setRunning(on) {
+    running = on;
+    goBtn.textContent = on ? "■ 정지" : "▶ 출발";
+    goBtn.classList.toggle("running", on);
+    if (on) { ac(); whistle(0.9); if (dwellUntil) dwellUntil = 0; departStatus(); }
+  }
+  goBtn.addEventListener("click", () => setRunning(!running));
+  $("whistle").addEventListener("click", () => { ac(); whistle(1.3); });
+  $("sound").addEventListener("click", (e) => {
+    soundOn = !soundOn;
+    e.currentTarget.textContent = soundOn ? "소리 켜짐" : "소리 꺼짐";
+    e.currentTarget.setAttribute("aria-pressed", soundOn ? "true" : "false");
+  });
+
+  /* ---------- Camera modes ---------- */
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.08;
+  controls.minDistance = 10; controls.maxDistance = 320; controls.maxPolarAngle = Math.PI * 0.47;
+  controls.enabled = false;
+  let camMode = "chase";
+  const lookAt = new THREE.Vector3();
+  document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
+    camMode = b.dataset.cam;
+    document.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+    controls.enabled = camMode === "orbit";
+    if (camMode === "orbit") {
+      camera.position.set(120, 110, 150);
+      controls.target.set(0, 0, 0);
+    }
+  }));
+  const p0 = P(s), t0 = T(s);
+  camera.position.set(p0.x - t0.x * 18, 9, p0.z - t0.z * 18);
+  lookAt.copy(p0);
+
+  /* ---------- Place cars on the curve ---------- */
+  function placeTrain() {
+    cars.forEach((c, i) => {
+      const sc = s + offsets[i], half = c.userData.len * 0.38;
+      const a = P(sc + half), b = P(sc - half);
+      c.position.set((a.x + b.x) / 2, 0, (a.z + b.z) / 2);
+      c.rotation.y = Math.atan2(a.x - b.x, a.z - b.z);
+    });
+  }
+
+  /* ---------- Resize + loop ---------- */
+  function resize() {
+    const w = view.clientWidth, h = view.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(view);
+  resize();
+
+  let last = performance.now(), wheelAngle = 0;
+  const stopEach = $("stop-each");
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+
+    /* Speed control */
+    const nx = nextStation();
+    if (dwellUntil) {
+      v = 0;
+      if (now >= dwellUntil) { dwellUntil = 0; if (running) { whistle(0.7); departStatus(); } }
+    } else {
+      const target = running ? vMax() : 0;
+      v += Math.max(-ACC * dt, Math.min(ACC * dt, target - v));
+      if (running && stopEach.checked && nx.i >= 0) {
+        const brake = (v * v) / (2 * ACC) + 0.15;
+        if (nx.d <= brake) v = Math.min(v, Math.sqrt(2 * ACC * Math.max(nx.d - 0.02, 0)) + 0.05);
+        if (nx.d < 0.08) {
+          s = stationS[nx.i]; v = 0; departedFrom = nx.i; dwellUntil = now + 4000;
+          showStation(nx.i, "정차 중 · 4초 뒤 출발"); ding();
+        }
+      } else if (nx.i >= 0 && nx.d < 1.2 && passedShown !== nx.i && v > 0.1) {
+        passedShown = nx.i; departedFrom = nx.i;
+        showStation(nx.i, "통과 중");
+      }
+      s = wrap(s + v * dt);
+    }
+    const nn = nextStation();
+    const here = dwellUntil || (!running && v < 0.01 && aheadDist(departedFrom) < 0.6) ? departedFrom : -1;
+    markRoute(here, nn.i);
+    $("hud-speed").textContent = kmh(v) + " km/h";
+    $("hud-next").textContent = here >= 0 ? STATIONS[here].name + " 정차" : "다음 역 · " + STATIONS[nn.i].name;
+
+    placeTrain();
+
+    /* Wheels + rods */
+    cars.forEach((c) => c.userData.wheels.forEach((w) => { w.g.rotation.x += (v * dt) / w.r; }));
+    wheelAngle += (v * dt) / 0.85;
+    loco.userData.rods.forEach((r) => { r.position.y = 0.85 - 0.09 + Math.sin(wheelAngle) * 0.35; r.position.z = 0.4 + Math.cos(wheelAngle) * 0.35; });
+
+    /* Smoke */
+    puffTimer -= dt * 1000;
+    if (puffTimer <= 0) { spawnPuff(); puffTimer = v > 0.2 ? Math.max(60, 260 - v * 12) : 520; }
+    puffs.forEach((pf) => {
+      if (!pf.m.visible) return;
+      pf.life += dt;
+      const k = pf.life / pf.max;
+      if (k >= 1) { pf.m.visible = false; return; }
+      pf.m.position.y += dt * 1.6;
+      pf.m.scale.setScalar(1 + k * 2.6);
+      pf.m.material.opacity = 0.7 * (1 - k);
+    });
+
+    /* Camera */
+    const lp = loco.position, lt = T(s);
+    if (camMode === "chase") {
+      const want = new THREE.Vector3(lp.x - lt.x * 20 + lt.z * 6, 9, lp.z - lt.z * 20 - lt.x * 6);
+      camera.position.lerp(want, 1 - Math.exp(-dt * 2.5));
+      lookAt.lerp(new THREE.Vector3(lp.x + lt.x * 8, 2, lp.z + lt.z * 8), 1 - Math.exp(-dt * 4));
+      camera.lookAt(lookAt);
+    } else if (camMode === "cab") {
+      const cp = loco.localToWorld(loco.userData.cab.clone());
+      camera.position.copy(cp);
+      camera.lookAt(cp.x + lt.x * 30, 1.5, cp.z + lt.z * 30);
+    } else {
+      controls.update();
+    }
+
+    renderer.render(scene, camera);
+    requestAnimationFrame(loop);
+  }
+  placeTrain();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>경복궁 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+/* Layout: one-screen app. Sticky page tabs, a full-width 3D view, building chips and an info card under it. */
+:root {
+  --bg: #EDF0F6; --surface: #FFFFFF; --ink: #18203D; --muted: #5A6383; --line: #D5DBE8;
+  --accent: #2A3E99; --accent-ink: #FFFFFF; --chip: #E2E7F5;
+  --hl: #FFE06B; --hl-ink: #18203D; --warn-bg: #FFF4D6; --warn-ink: #6B4A00;
+  --font-body: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-display: "Gowun Batang", "Nanum Myeongjo", "AppleMyungjo", serif;
+  color-scheme: light;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1222; --surface: #181E36; --ink: #E7EAF4; --muted: #9AA3C1; --line: #2A3253;
+    --accent: #93A6FF; --accent-ink: #0E1222; --chip: #232B4A;
+    --hl: #F0CB45; --hl-ink: #18203D; --warn-bg: #3A3418; --warn-ink: #F6E8A6;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1222; --surface: #181E36; --ink: #E7EAF4; --muted: #9AA3C1; --line: #2A3253;
+  --accent: #93A6FF; --accent-ink: #0E1222; --chip: #232B4A;
+  --hl: #F0CB45; --hl-ink: #18203D; --warn-bg: #3A3418; --warn-ink: #F6E8A6;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 17px; line-height: 1.55;
+  -webkit-tap-highlight-color: transparent; overflow-x: hidden;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.app {
+  max-width: 760px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; padding-block: 0 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 14px 10px; }
+.pages { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; padding: 4px; background: var(--chip); border-radius: 14px; }
+.page-tab {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 48px; border-radius: 10px; font-size: 12px; font-weight: 700; line-height: 1.2; padding: 0 2px;
+  color: var(--muted); text-decoration: none; white-space: nowrap;
+}
+.page-tab .n { font-size: 11px; }
+.page-tab.on { background: var(--surface); color: var(--accent); box-shadow: 0 2px 8px -4px rgba(20, 30, 80, .35); }
+.page-tab:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 10px 0 6px; }
+h1 { font-family: var(--font-display); font-size: 26px; line-height: 1.3; margin: 0; }
+.hint { font-size: 13px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+
+.view {
+  position: relative; height: min(62vh, 560px); min-height: 340px;
+  border-radius: 18px; overflow: hidden; border: 1px solid var(--line);
+  background: linear-gradient(#BFD7EA, #E8F0F5);
+  touch-action: none;
+}
+.view canvas { display: block; width: 100%; height: 100%; }
+.view-btns { position: absolute; right: 10px; top: 10px; display: grid; gap: 6px; z-index: 2; }
+.vbtn {
+  font: inherit; font-size: 13px; font-weight: 800; min-height: 38px; padding: 0 12px;
+  border-radius: 10px; border: 0; background: rgba(255,255,255,.9); color: #18203D; cursor: pointer;
+  box-shadow: 0 2px 8px -3px rgba(0,0,0,.35);
+}
+.vbtn[aria-pressed="true"] { background: #2A3E99; color: #fff; }
+.vbtn:focus-visible { outline: 3px solid #2A3E99; outline-offset: 2px; }
+.compass {
+  position: absolute; left: 10px; top: 10px; z-index: 2; font-size: 12px; font-weight: 800;
+  background: rgba(255,255,255,.9); color: #18203D; border-radius: 8px; padding: 2px 8px;
+}
+.fail {
+  position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center;
+  font-size: 15px; color: #18203D; background: rgba(255,255,255,.85);
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.chip-btn {
+  font: inherit; font-size: 14px; font-weight: 700; min-height: 40px; padding: 0 14px;
+  border-radius: 99px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer;
+}
+.chip-btn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.chip-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.info { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: grid; gap: 6px; }
+.info h2 { margin: 0; font-family: var(--font-display); font-size: 22px; }
+.info .role { margin: 0; font-size: 14px; font-weight: 800; color: var(--accent); }
+.info p { margin: 0; font-size: 16px; word-break: keep-all; }
+
+.note-box { margin-top: 12px; background: var(--warn-bg); color: var(--warn-ink); border-radius: 14px; padding: 12px 14px; font-size: 15px; word-break: keep-all; }
+.note-box b { display: block; font-size: 13px; letter-spacing: .04em; margin-bottom: 2px; }
+.small-print { margin-top: 10px; font-size: 12px; color: var(--muted); }
+
+/* Page tabs (6 pages, 3x2) */
+.pages { grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.page-tab { flex-direction: row; gap: 3px; min-height: 38px; font-size: 13px; line-height: 1.2; padding: 0 4px; white-space: nowrap; }
+.page-tab .n { font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <nav class="pages" aria-label="페이지">
+      <a class="page-tab" href="index.html"><span class="n">①</span>암기카드</a>
+      <a class="page-tab" href="index2.html"><span class="n">②</span>개념원리</a>
+      <a class="page-tab" href="index3.html"><span class="n">③</span>메모리게임</a>
+      <a class="page-tab" href="index4.html"><span class="n">④</span>스토리보드</a>
+      <a class="page-tab on" href="index5.html" aria-current="page"><span class="n">⑤</span>경복궁3D</a>
+      <a class="page-tab" href="index6.html"><span class="n">⑥</span>기차3D</a>
+    </nav>
+  </header>
+
+  <div class="title-row"><h1>경복궁 3D</h1><span class="hint">한 손가락 회전 · 두 손가락 확대</span></div>
+
+  <div class="view" id="view">
+    <span class="compass" aria-hidden="true">▲ 북쪽 = 북악산</span>
+    <div class="view-btns">
+      <button class="vbtn" id="spin" type="button" aria-pressed="true">자동 회전</button>
+      <button class="vbtn" id="reset" type="button">처음 시점</button>
+    </div>
+    <div class="fail" id="fail" hidden>3D를 불러오지 못했어요. 인터넷 연결을 확인하거나 다른 브라우저로 열어 주세요.</div>
+  </div>
+
+  <div class="chips" id="chips" role="toolbar" aria-label="건물 고르기"></div>
+
+  <section class="info" aria-live="polite">
+    <p class="role" id="info-role">전체 보기</p>
+    <h2 id="info-name">경복궁</h2>
+    <p id="info-text">조선의 법궁(으뜸 궁궐). 남쪽 광화문에서 북쪽으로 흥례문 · 근정문 · 근정전 · 사정전 · 강녕전 · 교태전이 한 줄로 이어지고, 서쪽 연못에 경회루, 북쪽에 향원정이 있어요. 건물이나 아래 버튼을 탭해 보세요.</p>
+  </section>
+
+  <div class="note-box">
+    <b>노트 밖 내용 · 조선 후기와 경복궁</b>
+    경복궁은 임진왜란(1592) 때 불탄 뒤 오랫동안 다시 짓지 못했어요. 그래서 노트에 나오는 영조 · 정조 시대 왕들은 주로 창덕궁에서 지냈고, 정조의 규장각도 창덕궁에 있었어요. 경복궁은 고종 때 흥선대원군이 다시 지었어요.
+  </div>
+  <p class="small-print">건물 배치와 크기를 단순하게 줄인 모형이에요. 실제 비율 · 모양과는 달라요.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+  const view = document.getElementById("view");
+  if (!window.THREE || !THREE.OrbitControls) { document.getElementById("fail").hidden = false; return; }
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
+  catch (e) { document.getElementById("fail").hidden = false; return; }
+
+  /* ---------- Info about each building (general knowledge, not from the note) ---------- */
+  const INFO = {
+    all:       { name: "경복궁", role: "전체 보기", text: "조선의 법궁(으뜸 궁궐). 남쪽 광화문에서 북쪽으로 흥례문 · 근정문 · 근정전 · 사정전 · 강녕전 · 교태전이 한 줄로 이어지고, 서쪽 연못에 경회루, 북쪽에 향원정이 있어요." },
+    gwanghwa:  { name: "광화문", role: "정문 · 남쪽", text: "경복궁의 정문이에요. 큰 돌 축대에 문 세 개가 나 있고, 그 위에 2층 지붕의 문루가 올라앉아 있어요." },
+    heungnye:  { name: "흥례문", role: "두 번째 문", text: "광화문을 지나 만나는 두 번째 문이에요. 이 문을 지나면 근정문으로 이어져요." },
+    geunjeong: { name: "근정전", role: "정전 · 국가 행사", text: "경복궁의 중심 건물이에요. 왕의 즉위식이나 신하들의 하례 같은 큰 국가 행사를 열었어요. 2단 돌 기단(월대) 위에 2층 지붕으로 지어졌고, 둘레를 행각(긴 복도 건물)이 감싸요." },
+    sajeong:   { name: "사정전", role: "편전 · 집무", text: "왕이 신하들과 나랏일을 의논하고 업무를 보던 곳이에요." },
+    gangnyeong:{ name: "강녕전", role: "왕의 침전", text: "왕이 잠을 자고 생활하던 곳이에요." },
+    gyotae:    { name: "교태전", role: "왕비의 침전", text: "왕비가 생활하던 중궁전이에요. 뒤쪽에 아미산 정원이 있어요." },
+    gyeonghoe: { name: "경회루", role: "연회 누각", text: "연못 위 섬에 세운 큰 2층 누각이에요. 나라의 잔치나 외국 사신 접대에 썼어요. 아래층을 돌기둥 48개가 받치고 있어요." },
+    hyangwon:  { name: "향원정", role: "연못 정자", text: "연못 가운데 작은 섬에 세운 육각형 2층 정자예요. 고종 때 지었고, 다리로 연결돼 있어요." }
+  };
+  const ORDER = ["all", "gwanghwa", "heungnye", "geunjeong", "sajeong", "gangnyeong", "gyotae", "gyeonghoe", "hyangwon"];
+
+  /* ---------- Scene ---------- */
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xCFE1EE);
+  scene.fog = new THREE.Fog(0xCFE1EE, 180, 420);
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 1000);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  view.prepend(renderer.domElement);
+
+  scene.add(new THREE.HemisphereLight(0xFFFFFF, 0x8A9A6A, 0.75));
+  const sun = new THREE.DirectionalLight(0xFFF3DE, 0.85);
+  sun.position.set(70, 120, 60);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 10, far: 300 });
+  scene.add(sun);
+
+  /* ---------- Materials ---------- */
+  const M = (c, extra) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, extra || {}));
+  const mat = {
+    grass: M(0x7E9C5B), court: M(0xDCCDAE), stone: M(0xBDB6A8), stoneDark: M(0x9E978A),
+    wall: M(0xCDBB9C), column: M(0x9B3425), body: M(0x7E3A2A), dancheong: M(0x2F7563),
+    roof: M(0x3B4048, { side: THREE.DoubleSide }), ridge: M(0x2A2E35),
+    water: M(0x5E93B5, { transparent: true, opacity: 0.88 }), arch: M(0x2A2620),
+    leaf: M(0x4F7A3A), leaf2: M(0x5F8C44), trunk: M(0x6B4A33), mountain: M(0x6C8A55),
+    paper: M(0xF2EBDD)
+  };
+
+  function box(w, h, d, m, x, y, z) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    mesh.position.set(x || 0, (y || 0) + h / 2, z || 0);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    return mesh;
+  }
+
+  /* Hip roof with slightly lifted corners (Korean eaves, simplified) */
+  function hipRoof(W, D, H, lift) {
+    const hw = W / 2, hd = D / 2, rl = Math.max(0, (W - D) / 2) * 0.9;
+    const L = lift;
+    const c0 = [-hw, L, -hd], c1 = [hw, L, -hd], c2 = [hw, L, hd], c3 = [-hw, L, hd];
+    const mF = [0, 0, hd], mB = [0, 0, -hd], mR = [hw, 0, 0], mL = [-hw, 0, 0];
+    const r0 = [-rl, H, 0], r1 = [rl, H, 0];
+    const tris = [
+      c3, mF, r0,  mF, r1, r0,  mF, c2, r1,
+      c1, mB, r1,  mB, r0, r1,  mB, c0, r0,
+      c2, mR, r1,  mR, c1, r1,
+      c0, mL, r0,  mL, c3, r0
+    ];
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(tris.flat(), 3));
+    g.computeVertexNormals();
+    const grp = new THREE.Group();
+    const mesh = new THREE.Mesh(g, mat.roof);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    grp.add(mesh);
+    if (rl > 0.1) {
+      const ridge = new THREE.Mesh(new THREE.BoxGeometry(rl * 2 + 0.6, 0.45, 0.5), mat.ridge);
+      ridge.position.y = H + 0.1; ridge.castShadow = true;
+      grp.add(ridge);
+    }
+    return grp;
+  }
+
+  function columns(grp, w, d, h, y, step) {
+    const geo = new THREE.CylinderGeometry(0.22, 0.25, h, 8);
+    const nx = Math.max(2, Math.round(w / step) + 1), nz = Math.max(2, Math.round(d / step) + 1);
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      if (i > 0 && i < nx - 1 && j > 0 && j < nz - 1) continue;
+      const c = new THREE.Mesh(geo, mat.column);
+      c.position.set(-w / 2 + (w * i) / (nx - 1), y + h / 2, -d / 2 + (d * j) / (nz - 1));
+      c.castShadow = true;
+      grp.add(c);
+    }
+  }
+
+  /* A hall: stone platforms, columns, walls, dancheong band, 1 or 2 roofs */
+  function hall(o) {
+    const g = new THREE.Group();
+    let y = 0;
+    (o.plats || [[o.w + 3, 0.8, o.d + 3]]).forEach(([pw, ph, pd]) => { g.add(box(pw, ph, pd, mat.stone, 0, y, 0)); y += ph; });
+    const h = o.h || 4;
+    columns(g, o.w, o.d, h, y, o.step || 3);
+    g.add(box(o.w - 0.8, h * 0.92, o.d - 0.8, mat.body, 0, y, 0));
+    g.add(box(o.w + 0.3, 0.55, o.d + 0.3, mat.dancheong, 0, y + h, 0));
+    y += h + 0.55;
+    const r1 = hipRoof(o.w + 4, o.d + 4, o.double ? 2.2 : (o.roofH || 4), 0.7);
+    r1.position.y = y - 0.2;
+    g.add(r1);
+    if (o.double) {
+      const w2 = o.w * 0.78, d2 = o.d * 0.7, h2 = h * 0.55;
+      const yy = y + 1.2;
+      g.add(box(w2, h2, d2, mat.body, 0, yy, 0));
+      g.add(box(w2 + 0.3, 0.5, d2 + 0.3, mat.dancheong, 0, yy + h2, 0));
+      const r2 = hipRoof(w2 + 4, d2 + 4, o.roofH || 4.2, 0.7);
+      r2.position.y = yy + h2 + 0.3;
+      g.add(r2);
+    }
+    return g;
+  }
+
+  /* Gate: stone base with arches + pavilion */
+  function gate(o) {
+    const g = new THREE.Group();
+    g.add(box(o.w, o.baseH, o.d, mat.stone, 0, 0, 0));
+    const arches = o.arches || 3;
+    for (let i = 0; i < arches; i++) {
+      const x = arches === 1 ? 0 : (-o.w * 0.28) + (o.w * 0.56 * i) / (arches - 1);
+      const aw = i === Math.floor(arches / 2) ? 2.6 : 2.0;
+      g.add(box(aw, o.baseH * 0.62, o.d + 0.1, mat.arch, x, 0, 0));
+    }
+    const top = hall({ w: o.w * 0.72, d: o.d * 0.7, h: 3, plats: [], double: o.double, roofH: 3.2, step: 2.6 });
+    top.position.y = o.baseH;
+    g.add(top);
+    return g;
+  }
+
+  /* Wall segment with tile cap */
+  function wall(x1, z1, x2, z2, h) {
+    const g = new THREE.Group();
+    const len = Math.hypot(x2 - x1, z2 - z1), ang = Math.atan2(z2 - z1, x2 - x1);
+    const body = box(len, h || 3.2, 1, mat.wall, 0, 0, 0);
+    const cap = box(len + 0.4, 0.5, 1.8, mat.roof, 0, (h || 3.2), 0);
+    g.add(body, cap);
+    g.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2);
+    g.rotation.y = -ang;
+    return g;
+  }
+
+  /* Corridor building (haenggak) */
+  function corridor(x1, z1, x2, z2) {
+    const g = new THREE.Group();
+    const len = Math.hypot(x2 - x1, z2 - z1), ang = Math.atan2(z2 - z1, x2 - x1);
+    g.add(box(len, 0.5, 4, mat.stone, 0, 0, 0));
+    g.add(box(len, 2.8, 2.4, mat.body, 0, 0.5, 0));
+    const r = hipRoof(len + 1, 5, 1.6, 0.25);
+    r.position.y = 3.3;
+    g.add(r);
+    g.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2);
+    g.rotation.y = -ang;
+    return g;
+  }
+
+  function tree(x, z, s) {
+    const g = new THREE.Group();
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.25 * s, 0.35 * s, 2.2 * s, 6), mat.trunk);
+    t.position.y = 1.1 * s; t.castShadow = true;
+    const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.9 * s, 0), Math.random() < 0.5 ? mat.leaf : mat.leaf2);
+    c.position.y = 3.2 * s; c.castShadow = true;
+    g.add(t, c); g.position.set(x, 0, z);
+    return g;
+  }
+
+  /* ---------- Ground ---------- */
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(800, 800), mat.grass);
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+  scene.add(ground);
+  const court = new THREE.Mesh(new THREE.PlaneGeometry(100, 156), mat.court);
+  court.rotation.x = -Math.PI / 2; court.position.set(0, 0.02, -15); court.receiveShadow = true;
+  scene.add(court);
+  /* Royal road down the axis */
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(3, 80), mat.stoneDark);
+  road.rotation.x = -Math.PI / 2; road.position.set(0, 0.04, 30);
+  scene.add(road);
+
+  /* ---------- Buildings ---------- */
+  const pickables = [];
+  const FOCUS = {};
+  function place(key, obj, x, z, focus) {
+    obj.position.x += x; obj.position.z += z;
+    obj.traverse((m) => { if (m.isMesh) { m.userData.key = key; pickables.push(m); } });
+    scene.add(obj);
+    FOCUS[key] = focus;
+  }
+
+  place("gwanghwa", gate({ w: 18, d: 8, baseH: 5, double: true }), 0, 60,
+    { pos: [26, 18, 92], tgt: [0, 6, 60] });
+  place("heungnye", gate({ w: 13, d: 6, baseH: 1.2, arches: 3, double: true }), 0, 40,
+    { pos: [20, 14, 64], tgt: [0, 4, 40] });
+  place("geunjeong", hall({ w: 18, d: 11, h: 5, double: true, plats: [[30, 1, 22], [25, 1, 17]], roofH: 4.6 }), 0, 0,
+    { pos: [30, 22, 34], tgt: [0, 7, 0] });
+  place("sajeong", hall({ w: 13, d: 8, h: 4 }), 0, -26,
+    { pos: [22, 14, -6], tgt: [0, 4, -26] });
+  place("gangnyeong", hall({ w: 15, d: 8, h: 3.6 }), 0, -42,
+    { pos: [22, 14, -24], tgt: [0, 3, -42] });
+  place("gyotae", hall({ w: 14, d: 8, h: 3.6 }), 0, -57,
+    { pos: [22, 14, -40], tgt: [0, 3, -57] });
+
+  /* Gate in front of Geunjeongjeon (근정문) — part of the axis, not a chip */
+  const gjm = hall({ w: 10, d: 5, h: 3.2, double: true, plats: [[12, 0.6, 7]], roofH: 2.8 });
+  gjm.position.set(0, 0, 21);
+  scene.add(gjm);
+
+  /* Haenggak around the Geunjeongjeon courtyard */
+  [[-20, 21, -6, 21], [6, 21, 20, 21], [-20, -15, 20, -15], [-20, 21, -20, -15], [20, 21, 20, -15]]
+    .forEach(([a, b, c, d]) => scene.add(corridor(a, b, c, d)));
+
+  /* Gyeonghoeru: pond + island + 48 stone pillars + pavilion */
+  (function () {
+    const g = new THREE.Group();
+    const pond = new THREE.Mesh(new THREE.PlaneGeometry(34, 30), mat.water);
+    pond.rotation.x = -Math.PI / 2; pond.position.y = 0.06; pond.receiveShadow = true;
+    g.add(pond);
+    g.add(box(22, 0.9, 16, mat.stone, 0, 0, 0));
+    const pillarGeo = new THREE.BoxGeometry(0.7, 4.2, 0.7);
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 6; j++) {
+      const p = new THREE.Mesh(pillarGeo, mat.stone);
+      p.position.set(-8.4 + i * 2.4, 0.9 + 2.1, -6 + j * 2.4);
+      p.castShadow = true;
+      g.add(p);
+    }
+    g.add(box(19.5, 0.6, 14, mat.stoneDark, 0, 5.1, 0));
+    columns(g, 17.5, 12, 3.2, 5.7, 2.5);
+    g.add(box(17.8, 0.5, 12.3, mat.dancheong, 0, 8.9, 0));
+    const r = hipRoof(23, 17.5, 4.6, 0.8);
+    r.position.y = 9.2;
+    g.add(r);
+    [-5, 0, 5].forEach((z) => g.add(box(6.5, 0.4, 1.6, mat.stone, 14, 0.3, z)));
+    place("gyeonghoe", g, -36, -14, { pos: [-6, 22, 14], tgt: [-36, 6, -14] });
+  })();
+
+  /* Hyangwonjeong: round pond + hexagonal two-storey pavilion + bridge */
+  (function () {
+    const g = new THREE.Group();
+    const pond = new THREE.Mesh(new THREE.CircleGeometry(11, 40), mat.water);
+    pond.rotation.x = -Math.PI / 2; pond.position.y = 0.06;
+    g.add(pond);
+    const isl = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.6, 0.8, 24), mat.stone);
+    isl.position.y = 0.4; isl.receiveShadow = true; g.add(isl);
+    const f1 = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 2.4, 6), mat.body);
+    f1.position.y = 2; f1.castShadow = true; g.add(f1);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.4, 6), mat.dancheong);
+    band.position.y = 3.4; g.add(band);
+    const f2 = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 1.8, 6), mat.paper);
+    f2.position.y = 4.5; f2.castShadow = true; g.add(f2);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(3.4, 2.6, 6), mat.roof);
+    roof.position.y = 6.6; roof.castShadow = true; g.add(roof);
+    const bridge = box(1.4, 0.4, 8, mat.trunk, 0, 0.5, 7);
+    g.add(bridge);
+    place("hyangwon", g, -6, -80, { pos: [14, 14, -58], tgt: [-6, 3, -80] });
+  })();
+
+  /* Outer palace wall (광화문 sits in the south wall) */
+  [[-50, 62, -9, 62], [9, 62, 50, 62], [50, 62, 50, -96], [50, -96, -50, -96], [-50, -96, -50, 62],
+   [-30, 40, -6.5, 40], [6.5, 40, 30, 40]].forEach(([a, b, c, d]) => scene.add(wall(a, b, c, d)));
+
+  /* Trees */
+  for (let i = 0; i < 70; i++) {
+    const x = (Math.random() - 0.5) * 96, z = -92 + Math.random() * 150;
+    if (Math.abs(x) < 24 && z > -66 && z < 64) continue;           // keep the axis clear
+    if (x < -15 && x > -56 && z > -32 && z < 4) continue;          // Gyeonghoeru pond
+    if (Math.hypot(x + 6, z + 80) < 13) continue;                  // Hyangwonjeong pond
+    scene.add(tree(x, z, 0.8 + Math.random() * 0.5));
+  }
+
+  /* Bugaksan backdrop */
+  [[-60, -190, 70, 60], [10, -210, 95, 80], [90, -185, 60, 50], [-130, -170, 55, 40]].forEach(([x, z, r, h]) => {
+    const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), mat.mountain);
+    m.position.set(x, h / 2 - 2, z);
+    scene.add(m);
+  });
+
+  /* ---------- Controls ---------- */
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.minDistance = 14;
+  controls.maxDistance = 260;
+  controls.maxPolarAngle = Math.PI * 0.47;
+  controls.autoRotate = true;
+  controls.autoRotateSpeed = 0.6;
+  const HOME = { pos: [95, 85, 120], tgt: [0, 0, -10] };
+  FOCUS.all = HOME;
+  camera.position.set(...HOME.pos);
+  controls.target.set(...HOME.tgt);
+
+  /* Smooth camera flights */
+  let fly = null;
+  function flyTo(f) {
+    fly = { t0: performance.now(), dur: 900,
+      p0: camera.position.clone(), p1: new THREE.Vector3(...f.pos),
+      q0: controls.target.clone(), q1: new THREE.Vector3(...f.tgt) };
+  }
+  const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+  /* ---------- Selection ---------- */
+  const chipsBox = document.getElementById("chips");
+  const chipEls = {};
+  ORDER.forEach((k) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip-btn" + (k === "all" ? " on" : "");
+    b.textContent = k === "all" ? "전체" : INFO[k].name;
+    b.addEventListener("click", () => select(k, true));
+    chipsBox.appendChild(b);
+    chipEls[k] = b;
+  });
+  let current = "all";
+  function select(k, move) {
+    current = k;
+    Object.entries(chipEls).forEach(([kk, el]) => el.classList.toggle("on", kk === k));
+    document.getElementById("info-name").textContent = INFO[k].name;
+    document.getElementById("info-role").textContent = INFO[k].role;
+    document.getElementById("info-text").textContent = INFO[k].text;
+    if (move && FOCUS[k]) {
+      setSpin(k === "all");
+      flyTo(FOCUS[k]);
+    }
+  }
+
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let downAt = null;
+  renderer.domElement.addEventListener("pointerdown", (e) => { downAt = { x: e.clientX, y: e.clientY }; setSpin(false); });
+  renderer.domElement.addEventListener("pointerup", (e) => {
+    if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) { downAt = null; return; }
+    downAt = null;
+    const r = renderer.domElement.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(pickables, false)[0];
+    if (hit && hit.object.userData.key) select(hit.object.userData.key, true);
+  });
+
+  /* ---------- Buttons ---------- */
+  const spinBtn = document.getElementById("spin");
+  function setSpin(on) { controls.autoRotate = on; spinBtn.setAttribute("aria-pressed", on ? "true" : "false"); }
+  spinBtn.addEventListener("click", () => setSpin(!controls.autoRotate));
+  document.getElementById("reset").addEventListener("click", () => { select("all", true); });
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setSpin(false);
+
+  /* ---------- Resize + loop ---------- */
+  function resize() {
+    const w = view.clientWidth, h = view.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(view);
+  resize();
+
+  function loop(now) {
+    if (fly) {
+      const t = Math.min(1, (now - fly.t0) / fly.dur), k = ease(t);
+      camera.position.lerpVectors(fly.p0, fly.p1, k);
+      controls.target.lerpVectors(fly.q0, fly.q1, k);
+      if (t >= 1) fly = null;
+    }
+    controls.update();
+    renderer.render(scene, camera);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
